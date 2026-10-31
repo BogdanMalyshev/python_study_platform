@@ -1,0 +1,262 @@
+- id: t1
+  type: code
+  title: "Три рядки з підступом"
+  prompt: |
+    Присвойте трьом змінним такі рядки, щоб код перевірки надрукував рівно це:
+
+    ```text
+    It's a "draft"
+    C:\new\forms
+    Thanks!
+    See you soon.
+    ```
+
+    - `note` містить і апостроф, і подвійні лапки.
+    - `folder` це шлях Windows; запишіть його raw-рядком.
+    - `farewell` це два рядки тексту в одній змінній.
+
+    Код перевірки просто друкує `note`, `folder` і `farewell` по черзі.
+  starter: |
+    note = ""
+    folder = ""
+    farewell = ""
+  harness: |
+    print(note)
+    print(folder)
+    print(farewell)
+  expected: |
+    It's a "draft"
+    C:\new\forms
+    Thanks!
+    See you soon.
+  hints:
+    - "Для note оберіть лапки, яких немає в тексті, або екрануйте ті, що збігаються. Для farewell потрібен перенос рядка всередині."
+    - "Raw-рядок це r перед лапками; перенос усередині звичайного рядка це \\n."
+    - "note = \"It's a \\\"draft\\\"\", folder = r\"C:\\new\\forms\", farewell = \"Thanks!\\nSee you soon.\""
+  solution: |
+    note = "It's a \"draft\""
+    folder = r"C:\new\forms"
+    farewell = "Thanks!\nSee you soon."
+  requires: []
+  runtime: browser
+
+- id: t2
+  type: code
+  title: "Рядок чека"
+  prompt: |
+    Зберіть дві змінні:
+
+    - `line` через f-рядок з `item`, `qty` і `price`: назва, кількість і сума `qty * price`
+      з двома знаками після коми.
+    - `divider` з 24 дефісів, без набору їх вручну.
+
+    Код перевірки друкує `line`, потім `divider`:
+
+    ```text
+    Notebook x 3 = 13.50 UAH
+    ------------------------
+    ```
+  starter: |
+    item = "Notebook"
+    price = 4.5
+    qty = 3
+
+    line = ""
+    divider = ""
+  harness: |
+    print(line)
+    print(divider)
+  expected: |
+    Notebook x 3 = 13.50 UAH
+    ------------------------
+  hints:
+    - "Суму можна обчислити прямо в фігурних дужках f-рядка, а формат задати після двокрапки."
+    - "Формат з двома знаками після коми це :.2f; повторення рядка це *."
+    - "line = f\"{item} x {qty} = {qty * price:.2f} UAH\", divider = \"-\" * 24"
+  solution: |
+    item = "Notebook"
+    price = 4.5
+    qty = 3
+
+    line = f"{item} x {qty} = {qty * price:.2f} UAH"
+    divider = "-" * 24
+  requires: []
+  runtime: browser
+
+- id: t3
+  type: code
+  title: "Нормалізація полів форми"
+  prompt: |
+    З форми прийшли "брудні" значення `raw_name` і `raw_email`. Присвойте:
+
+    - `username`: ім'я без пробілів по краях, у нижньому регістрі, пробіл усередині замінено на `_`.
+    - `email`: адреса без пробілів і переносу по краях, у нижньому регістрі.
+    - `is_gmail`: чи містить `email` підрядок `"@gmail.com"` (`True` або `False`, з великої літери).
+
+    Код перевірки друкує три змінні й довжини двох рядків:
+
+    ```text
+    ada_lovelace
+    ada@gmail.com
+    True
+    12 13
+    ```
+  starter: |
+    raw_name = "  Ada Lovelace "
+    raw_email = " ADA@Gmail.COM\n"
+
+    username = ""
+    email = ""
+    is_gmail = False
+  harness: |
+    print(username)
+    print(email)
+    print(is_gmail)
+    print(len(username), len(email))
+  expected: |
+    ada_lovelace
+    ada@gmail.com
+    True
+    12 13
+  hints:
+    - "Методи можна викликати ланцюжком: кожен повертає новий рядок, до якого застосовується наступний."
+    - "Для username потрібні strip, lower і replace; для is_gmail оператор in."
+    - "username = raw_name.strip().lower().replace(\" \", \"_\"), is_gmail = \"@gmail.com\" in email"
+  solution: |
+    raw_name = "  Ada Lovelace "
+    raw_email = " ADA@Gmail.COM\n"
+
+    username = raw_name.strip().lower().replace(" ", "_")
+    email = raw_email.strip().lower()
+    is_gmail = "@gmail.com" in email
+  requires: []
+  runtime: browser
+
+- id: t4
+  type: code
+  title: "Slug із заголовка"
+  prompt: |
+    Із заголовка статті зробіть slug для URL: слова в нижньому регістрі через дефіс, без зайвих пробілів.
+    Окремо порахуйте кількість слів.
+
+    - `slug` для заголовка нижче має бути `python-for-js-developers`.
+    - `word_count` має бути `4`.
+
+    Пробілів між словами буває кілька, тому `replace(" ", "-")` тут не впорається.
+  starter: |
+    title = "  Python   for JS   Developers  "
+
+    slug = ""
+    word_count = 0
+  harness: |
+    print(slug)
+    print(word_count)
+  expected: |
+    python-for-js-developers
+    4
+  hints:
+    - "Розріжте заголовок на слова так, щоб порожні шматки зникли, а потім зберіть назад з іншим роздільником."
+    - "split() без аргументу дає список слів; len() працює і для списку."
+    - "slug = \"-\".join(title.lower().split()), word_count = len(title.split())"
+  solution: |
+    title = "  Python   for JS   Developers  "
+
+    slug = "-".join(title.lower().split())
+    word_count = len(title.split())
+  requires: []
+  runtime: browser
+
+- id: t5
+  type: code
+  title: "Картка форми"
+  prompt: |
+    Надрукуйте картку форми з даних у стартовому коді. Очікуваний вивід:
+
+    ```text
+    ==== SIGNUP FORM ====
+    fields: email | password | age (3)
+    submissions: 1234
+    conversion: 45.68%
+    updated: 2026-10-30
+    ```
+
+    - Назву форми очистіть від пробілів і переведіть у верхній регістр; рамка з чотирьох `=` з кожного боку.
+    - Поля розріжте за комою, зберіть через ` | ` і допишіть їхню кількість у дужках.
+    - Конверсію надрукуйте у відсотках з двома знаками після коми.
+    - Дату зберіть з трьох чисел через `sep`, без f-рядка.
+
+    Змінні в стартовому коді не змінюйте: код перевірки порожній, перевіряється лише ваш вивід.
+  starter: |
+    form_name = "  signup form "
+    fields = "email,password,age"
+    submissions = 1234
+    conversion = 0.45678
+    year = 2026
+    month = 10
+    day = 30
+
+    # надрукуйте картку форми
+  harness: ""
+  expected: |
+    ==== SIGNUP FORM ====
+    fields: email | password | age (3)
+    submissions: 1234
+    conversion: 45.68%
+    updated: 2026-10-30
+  hints:
+    - "Спершу заведіть дві допоміжні змінні: очищену назву і список полів. Далі кожен рядок картки це один або два print."
+    - "print з кількома аргументами сам ставить пробіли; відсотки це conversion * 100 з форматом .2f."
+    - "Дата: print(\"updated:\", end=\" \"), потім print(year, month, day, sep=\"-\")."
+  solution: |
+    form_name = "  signup form "
+    fields = "email,password,age"
+    submissions = 1234
+    conversion = 0.45678
+    year = 2026
+    month = 10
+    day = 30
+
+    title = form_name.strip().upper()
+    names = fields.split(",")
+    print("=" * 4, title, "=" * 4)
+    print("fields:", " | ".join(names), f"({len(names)})")
+    print("submissions:", submissions)
+    print(f"conversion: {conversion * 100:.2f}%")
+    print("updated:", end=" ")
+    print(year, month, day, sep="-")
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    title = " Draft "
+    title.strip()
+    title.upper()
+    print(f"[{title}]")
+    ```
+  options: ["[ Draft ]", "[DRAFT]", "[ DRAFT ]", "[Draft]"]
+  answer: 0
+  explain: |
+    Рядок незмінний: `strip()` і `upper()` повертають нові рядки, а код їх нікуди не присвоює, тож `title`
+    лишився `" Draft "` з пробілами. `[DRAFT]` вийшло б з `title = title.strip().upper()`, `[ DRAFT ]` з одним
+    лише `title = title.upper()`, `[Draft]` з `title = title.strip()`. Методи, що змінюють об'єкт на місці,
+    у Python є, але в списків і словників, не в рядків.
+
+- id: q2
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    count = 3
+    print("Fields:", "{count}", sep="")
+    ```
+  options: ["Fields: 3", "Fields:3", "Fields:{count}", "Fields: {count}"]
+  answer: 2
+  explain: |
+    Перед `"{count}"` немає префікса `f`, тому це звичайний рядок з фігурними дужками, і змінна не
+    підставляється; template literal у JS теж не спрацював би у звичайних лапках. `sep=""` прибирає пробіл,
+    який `print` інакше поставив би між аргументами, тому варіантів з пробілом після двокрапки бути не може.
+    `Fields:3` вийшло б з `f"{count}"`.

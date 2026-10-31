@@ -1,0 +1,129 @@
+- id: q1
+  type: quiz
+  question: |
+    Файл `sum.py` запускають командою `uv run python sum.py`. Що з'явиться в терміналі?
+    ```python
+    print("sum:")
+    2 + 3
+    ```
+  options:
+    - "`sum:`"
+    - "`sum:`, а під ним `5`"
+    - "`5`"
+    - "`SyntaxError`: вираз `2 + 3` без `print`"
+  answer: 0
+  explain: |
+    Вираз `2 + 3` обчислюється, але у файлі його значення ніхто не друкує, тому лише `sum:`.
+    Варіант з `5` це звичка з REPL: там значення кожного виразу друкується автоматично, у файлі ні.
+    `SyntaxError` теж ні: голий вираз у файлі синтаксично правильний, просто марний.
+    Окремий `5` без `sum:` неможливий, бо `print("sum:")` виконується першим.
+
+- id: t1
+  type: code
+  title: "Увімкнути й вимкнути рядки коментарем"
+  prompt: |
+    Програма має надрукувати рівно два рядки:
+
+    ```text
+    Hello from the browser
+    Comments are ignored
+    ```
+
+    Нічого не дописуйте і не видаляйте, лише ставте або прибирайте `#` на початку рядків.
+  starter: |
+    print("Debug: remove me")
+    print("Hello from the browser")
+    # print("Comments are ignored")
+  harness: ""
+  expected: |
+    Hello from the browser
+    Comments are ignored
+  hints:
+    - "Один рядок зараз друкується, хоча не повинен, а інший мовчить, хоча повинен."
+    - "Рядок з # на початку інтерпретатор пропускає. Поставте # перед print з Debug і приберіть # з останнього рядка."
+    - "Перший рядок має стати # print(\"Debug: remove me\"), останній print(\"Comments are ignored\") без #."
+  solution: |
+    # print("Debug: remove me")
+    print("Hello from the browser")
+    print("Comments are ignored")
+  requires: []
+  runtime: browser
+
+- id: p1
+  type: project
+  title: "hello.py з коментарем"
+  prompt: |
+    Перепишіть `practice-basics/m1-l01/hello.py` (папка в корені курсу) так, щоб він:
+
+    - починався з рядка-коментаря, який каже, що робить файл;
+    - друкував рівно два рядки: `Hello, Python` і результат `2 + 3`.
+
+    ```text
+    Hello, Python
+    5
+    ```
+
+    Запустіть його з кореня курсу через `uv run python practice-basics/m1-l01/hello.py`.
+    `verify` викликає той самий інтерпретатор напряму, через `.venv/bin/python`, і порівнює вивід.
+  checklist:
+    - "Файл лежить у `practice-basics/m1-l01/hello.py`"
+    - "Перший рядок файлу це коментар з `#`"
+    - "`uv run python practice-basics/m1-l01/hello.py` друкує `Hello, Python` і `5`, більше нічого"
+  verify: |
+    test "$(.venv/bin/python practice-basics/m1-l01/hello.py)" = "$(printf 'Hello, Python\n5')" \
+      && head -n 1 practice-basics/m1-l01/hello.py | grep -q "^#" \
+      && echo OK
+
+- id: q2
+  type: quiz
+  question: |
+    Що надрукує `uv run python steps.py`?
+    ```python
+    print("start")
+    print("middle"
+    print("end")
+    ```
+  options:
+    - "`start`, потім `SyntaxError` для рядка 2"
+    - "Лише `SyntaxError` для рядка 2, `start` не надрукується"
+    - "`start` і `end`, а рядок 2 буде пропущено"
+    - "`start`, `middle`, `end`: Python сам допише дужку"
+  answer: 1
+  explain: |
+    Перед запуском Python перевіряє синтаксис усього файлу. Дужка в рядку 2 не закрита
+    (`SyntaxError: '(' was never closed`), тому не виконується жоден рядок, навіть правильний перший.
+    Варіант "`start`, потім помилка" це поведінка помилок виконання на кшталт `NameError`:
+    вони стаються лише тоді, коли виконання доходить до рядка. Пропуску рядка й автоматичного
+    виправлення немає: Python не вгадує, що ви мали на увазі, на відміну від ASI в JS.
+
+- id: p2
+  type: project
+  title: "Чотири одруки по черзі"
+  prompt: |
+    Створіть `practice-basics/m1-l01/broken.py` і вставте цей код без змін:
+
+    ```python
+    # broken.py: four typos, fix them one run at a time
+    print("Line one")
+      print("Line two")
+    print("Line three)
+    prnt("All fixed"
+    ```
+
+    Запускайте `uv run python practice-basics/m1-l01/broken.py` з кореня курсу і виправляйте лише ту помилку,
+    про яку каже останній рядок виводу, потім запускайте знову. Не виправляйте все одразу, мета в тому,
+    щоб побачити кожне повідомлення. Програма готова, коли друкує:
+
+    ```text
+    Line one
+    Line two
+    Line three
+    All fixed
+    ```
+  checklist:
+    - "Побачили по черзі `IndentationError`, два різні `SyntaxError` і `NameError`"
+    - "Помітили, що `Line one` вперше надрукувався лише на останній помилці"
+    - "Програма друкує чотири рядки й завершується без помилки"
+  verify: |
+    test "$(.venv/bin/python practice-basics/m1-l01/broken.py)" = "$(printf 'Line one\nLine two\nLine three\nAll fixed')" \
+      && echo OK

@@ -1,0 +1,235 @@
+- id: t1
+  type: code
+  title: "Перший if"
+  prompt: |
+    У стартовому коді вже є змінна `temperature`. У реальному скрипті значення прийшло б з `input()`,
+    тут воно задане наперед, бо на платформі `input()` не працює.
+
+    Допишіть умову: якщо `temperature` більша за `30`, надрукуйте `hot`, інакше `ok`.
+
+    Перевірка запускає скрипт з `temperature = 31`. Можете змінити значення, щоб побачити другу гілку,
+    але перед перевіркою поверніть `31`.
+  starter: |
+    temperature = 31
+
+    # Ваш код нижче
+  expected: |
+    hot
+  hints:
+    - "Потрібні if і else. Обидва рядки закінчуються двокрапкою, а print під ними стоїть з відступом у 4 пробіли."
+    - "if temperature > 30:\n    print(\"hot\")\nelse:\n    print(\"ok\")"
+  solution: |
+    temperature = 31
+
+    if temperature > 30:
+        print("hot")
+    else:
+        print("ok")
+  requires: []
+  runtime: browser
+
+- id: t2
+  type: code
+  title: "Оцінка за балами"
+  prompt: |
+    Переведіть бали `score` в оцінку:
+
+    - `90` і більше: `A`
+    - `75` і більше: `B`
+    - `60` і більше: `C`
+    - менше `60`: `F`
+
+    Надрукуйте один рядок у форматі `82 -> B`. Перевірка запускає скрипт з `score = 82`.
+  starter: |
+    score = 82
+
+    # Ваш код нижче
+  expected: |
+    82 -> B
+  hints:
+    - "Гілки if/elif перевіряються згори вниз і спрацьовує перша істинна. Якщо почати з >= 60, бал 82 дістане C, тож починайте з найбільшого порогу."
+    - "Запишіть оцінку в змінну grade у кожній гілці, а надрукуйте один раз після всього ланцюжка: print(f\"{score} -> {grade}\")."
+  solution: |
+    score = 82
+
+    if score >= 90:
+        grade = "A"
+    elif score >= 75:
+        grade = "B"
+    elif score >= 60:
+        grade = "C"
+    else:
+        grade = "F"
+
+    print(f"{score} -> {grade}")
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    count = 0
+    title = ""
+    label = count or "none"
+    heading = title or "Untitled"
+    size = 5 and 10
+    print(label, heading, size)
+    ```
+  options:
+    - "none Untitled 10"
+    - "0 Untitled 10"
+    - "none Untitled True"
+    - "False Untitled True"
+  answer: 0
+  explain: |
+    `or` повертає перше істинне значення, а `0` хибне, тому `label` стає `"none"`; порожній рядок теж хибний,
+    тому `heading` стає `"Untitled"`. `and` повертає перше хибне значення або останнє, якщо хибних немає:
+    `5` і `10` обидва істинні, тож результат `10`.
+
+    `0 Untitled 10` вийшло б, якби `or` працював як JS `??`, що пропускає лише `null` і `undefined`. Варіанти
+    з `True` і `False` припускають, що `and` і `or` повертають `bool`, але в Python, як і в JS, вони повертають
+    сам операнд.
+
+- id: q2
+  type: quiz
+  question: |
+    Які літери надрукує цей код?
+    ```python
+    if "0":
+        print("A")
+    if 0.0:
+        print("B")
+    if " ":
+        print("C")
+    if []:
+        print("D")
+    if "False":
+        print("E")
+    ```
+  options:
+    - "A, C, E"
+    - "A, C, D, E"
+    - "C, D"
+    - "C"
+  answer: 0
+  explain: |
+    Рядок хибний лише тоді, коли він порожній, а зміст не має значення: `"0"`, `" "` і `"False"` непорожні,
+    тому `A`, `C` і `E` друкуються. `0.0` це нуль, він хибний, `B` немає.
+
+    `A, C, D, E` це відповідь з JS, де порожній масив `[]` істинний. У Python порожній список хибний, тому
+    `D` не друкується. Варіанти без `A` і `E` припускають, що Python читає зміст рядка як число чи булеве
+    значення, але він цього не робить.
+
+- id: t3
+  type: code
+  title: "Ім'я за замовчуванням"
+  prompt: |
+    Користувач залишив ім'я з самих пробілів, але вказав нікнейм. Надрукуйте привітання `Hello, <ім'я>!`, де ім'я:
+
+    - `name` без пробілів по краях, якщо воно непорожнє;
+    - інакше `nickname` без пробілів по краях, якщо він непорожній;
+    - інакше `Guest`.
+
+    Розв'яжіть без `if`: одним виразом з `or`. Перевірка запускає скрипт зі стартовими значеннями.
+  starter: |
+    name = "   "
+    nickname = " bob "
+
+    # Ваш код нижче
+  expected: |
+    Hello, bob!
+  hints:
+    - "Рядок з трьох пробілів істинний, тому спершу приберіть пробіли через strip(), а вже потім підставляйте в or: порожній рядок хибний, і or піде далі."
+    - "display = name.strip() or nickname.strip() or \"Guest\", потім print(f\"Hello, {display}!\")."
+  solution: |
+    name = "   "
+    nickname = " bob "
+
+    display = name.strip() or nickname.strip() or "Guest"
+    print(f"Hello, {display}!")
+  requires: []
+  runtime: browser
+
+- id: t4
+  type: code
+  title: "Перевірка реєстрації"
+  prompt: |
+    Перевірте поля форми реєстрації і надрукуйте кожну знайдену помилку окремим рядком, у такому порядку:
+
+    1. `username` без пробілів по краях: якщо порожній, `username: required`; якщо коротший за 3 символи,
+       `username: too short`.
+    2. Вік `age = int(age_text)`: якщо він поза межами від 13 до 120 включно, `age: out of range`; інакше якщо
+       молодше 18 і `has_consent` хибне, `age: consent required`.
+    3. `password`: якщо коротший за 8 символів, `password: too short`; інакше якщо в ньому є `username` без
+       урахування регістру, `password: contains username`. Якщо `username` порожній, цю другу перевірку
+       пропустіть.
+    4. `email` необов'язковий: якщо він непорожній і в ньому немає `@`, `email: invalid`.
+
+    Для кожної помилки збільшуйте `errors` на 1 (`errors += 1`, оператора `++` у Python немає). Наприкінці
+    надрукуйте `OK`, якщо помилок немає, інакше `errors: <кількість>`.
+
+    Перевірка запускає скрипт зі стартовими значеннями. Щоб побачити інші гілки, міняйте значення, але перед
+    перевіркою поверніть стартові.
+  starter: |
+    username = "  ann "
+    age_text = "16"
+    has_consent = False
+    password = "Ann12345"
+    email = "ann.example.com"
+
+    errors = 0
+
+    # Ваш код нижче
+  expected: |
+    age: consent required
+    password: contains username
+    email: invalid
+    errors: 3
+  hints:
+    - "Спершу почистіть username через strip() і перетворіть age_text на число, далі чотири незалежні блоки if/elif, по одному на поле, і наприкінці ще один if/else для підсумку."
+    - "Діапазон віку зручно перевірити ланцюжком: if not 13 <= age <= 120. Для пароля порівнюйте username.lower() з password.lower() через in, а порожній username відсікайте через and: elif username and ... ."
+    - "Для email: if email and \"@\" not in email:. Підсумок: if errors == 0: print(\"OK\") else: print(f\"errors: {errors}\")."
+  solution: |
+    username = "  ann "
+    age_text = "16"
+    has_consent = False
+    password = "Ann12345"
+    email = "ann.example.com"
+
+    errors = 0
+
+    username = username.strip()
+    if not username:
+        print("username: required")
+        errors += 1
+    elif len(username) < 3:
+        print("username: too short")
+        errors += 1
+
+    age = int(age_text)
+    if not 13 <= age <= 120:
+        print("age: out of range")
+        errors += 1
+    elif age < 18 and not has_consent:
+        print("age: consent required")
+        errors += 1
+
+    if len(password) < 8:
+        print("password: too short")
+        errors += 1
+    elif username and username.lower() in password.lower():
+        print("password: contains username")
+        errors += 1
+
+    if email and "@" not in email:
+        print("email: invalid")
+        errors += 1
+
+    if errors == 0:
+        print("OK")
+    else:
+        print(f"errors: {errors}")
+  requires: []
+  runtime: browser

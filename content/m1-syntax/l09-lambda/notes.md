@@ -89,3 +89,7 @@
 - t5 `render_form`: m1-l02 (`dict.get`), m1-l04 (`join`), m1-l05 (`raise`), m1-l06 (`for`, `continue`), m1-l07 (keyword-only), цей урок (реєстр функцій, `itemgetter` з кількома ключами, `partial` з keyword, стабільний `sorted`).
 - t6 `format_answers` (перенесено з m1-l04): m1-l03 (`if not answers`), m1-l04 (`strip`, зрізи, `sorted(key=str.casefold)`, вкладена ширина у f-рядку, `join`), m1-l06 (`for`), цей урок (`max` з generator expression).
 - q1-q3: лише цей урок (`map` як ітератор, межі lambda, `sorted` з `reverse=True`); comprehension у q3 тільки читається.
+
+## Редакторська правка: зауваження рецензента
+
+- `duration_min`: 70 -> 180. Формула з `docs/lesson-spec.md`: (абзаци теорії × 2) + (завдання з кодом × 12) + (тести × 3), округлено до 15. Абзаців теорії 46, завдань з кодом 6, тестів 3: 46×2 + 6×12 + 3×3 = 173.

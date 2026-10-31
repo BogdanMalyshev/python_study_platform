@@ -1,0 +1,237 @@
+- id: t1
+  type: code
+  title: "safe_int: число або значення за замовчуванням"
+  prompt: |
+    Напишіть `safe_int(text, default=0)`, яка повертає `int(text)`, а якщо `int()` кидає `ValueError`,
+    повертає `default`.
+
+    Ловіть лише `ValueError`. Харнес перевіряє, що `TypeError` (наприклад, від `int(None)`) проходить
+    крізь функцію далі.
+
+    ```python
+    safe_int("42")         # 42
+    safe_int("4.5")        # 0
+    safe_int("abc", -1)    # -1
+    ```
+  starter: |
+    def safe_int(text, default=0):
+        ...
+  harness: |
+    print(safe_int("42"))
+    print(safe_int("-7"))
+    print(safe_int("4.5"))
+    print(safe_int("abc", -1))
+    print(safe_int(""))
+    try:
+        print(safe_int(None))
+    except TypeError:
+        print("TypeError passed through")
+  expected: |
+    42
+    -7
+    0
+    -1
+    0
+    TypeError passed through
+  hints:
+    - "Виклик `int(text)` іде в `try`, а `return default` в `except ValueError`."
+    - |
+      try:
+          return int(text)
+      except ValueError:
+          ...
+  solution: |
+    def safe_int(text, default=0):
+        try:
+            return int(text)
+        except ValueError:
+            return default
+  requires: []
+  runtime: browser
+
+- id: t2
+  type: code
+  title: "Результат гравця: KeyError і IndexError разом"
+  prompt: |
+    `scores` це словник: ім'я гравця → список очок за раунди. Напишіть `get_score(scores, name, round_index)`,
+    яка повертає `scores[name][round_index]`.
+
+    Якщо такого гравця немає (`KeyError`) або раунду з таким індексом немає (`IndexError`), функція повертає
+    `None`. Інші винятки не ловіть: якщо `round_index` не число, `TypeError` має пройти далі, харнес це перевіряє.
+
+    ```python
+    scores = {"ann": [10, 7, 9], "bob": [4]}
+    get_score(scores, "ann", -1)   # 9
+    get_score(scores, "bob", 1)    # None
+    get_score(scores, "eve", 0)    # None
+    ```
+  starter: |
+    def get_score(scores, name, round_index):
+        ...
+  harness: |
+    scores = {"ann": [10, 7, 9], "bob": [4]}
+    print(get_score(scores, "ann", 0))
+    print(get_score(scores, "ann", -1))
+    print(get_score(scores, "bob", 1))
+    print(get_score(scores, "eve", 0))
+    try:
+        print(get_score(scores, "ann", "0"))
+    except TypeError as e:
+        print("TypeError:", e)
+  expected: |
+    10
+    9
+    None
+    None
+    TypeError: list indices must be integers or slices, not str
+  hints:
+    - "Реакція на обидва винятки однакова, тож вистачить одного `except` з кортежем типів."
+    - "`except (KeyError, IndexError):` і всередині `return None`."
+  solution: |
+    def get_score(scores, name, round_index):
+        try:
+            return scores[name][round_index]
+        except (KeyError, IndexError):
+            return None
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    def check(value):
+        try:
+            number = int(value)
+            result = 100 / number
+        except ValueError:
+            return "A"
+        except (TypeError, ZeroDivisionError):
+            return "B"
+        else:
+            return "C"
+
+
+    print(check("0"), check("x"), check(None), check("4"))
+    ```
+  options: ["B A B C", "C A B C", "B A A C", "TypeError: програма падає на check(None)"]
+  answer: 0
+  explain: |
+    `check("0")`: `int("0")` це `0`, а `100 / 0` кидає `ZeroDivisionError`, другий `except` дає `"B"`.
+    `check("x")`: `int("x")` кидає `ValueError`, перший `except` дає `"A"`. `check(None)`: `int(None)` кидає
+    `TypeError`, бо `None` взагалі не того типу, знову `"B"`. `check("4")`: винятку немає, тож виконується
+    `else` і дає `"C"`.
+
+    "C A B C" це інтуїція з JS, де `100 / 0` дорівнює `Infinity` без жодної помилки. "B A A C" плутає
+    `ValueError` і `TypeError`: `ValueError` для правильного типу з поганим значенням (`"x"`), `TypeError` для
+    неправильного типу (`None`). Падіння на `None` було б, якби кортеж у `except` не працював, але
+    `except (TypeError, ZeroDivisionError)` ловить будь-який з двох типів.
+
+- id: t3
+  type: code
+  title: "parse_age: власний ValueError"
+  prompt: |
+    Напишіть `parse_age(text)`, яка перетворює рядок на ціле число і повертає його. Якщо число менше `0` або
+    більше `150`, функція кидає `ValueError` з повідомленням рівно `age out of range: <число>`, наприклад
+    `age out of range: -5`.
+
+    Якщо `text` взагалі не число, нічого ловити не треба: `ValueError` від `int()` просто вилетить з функції
+    зі своїм повідомленням.
+
+    ```python
+    parse_age("30")    # 30
+    parse_age("200")   # ValueError: age out of range: 200
+    parse_age("abc")   # ValueError: invalid literal for int() with base 10: 'abc'
+    ```
+  starter: |
+    def parse_age(text):
+        ...
+  harness: |
+    for text in ["30", "0", "150", "-5", "200", "abc"]:
+        try:
+            print(parse_age(text))
+        except ValueError as e:
+            print("ValueError:", e)
+  expected: |
+    30
+    0
+    150
+    ValueError: age out of range: -5
+    ValueError: age out of range: 200
+    ValueError: invalid literal for int() with base 10: 'abc'
+  hints:
+    - "Тут не потрібен `try`: спершу `int(text)`, потім `if` з перевіркою меж, потім `return`."
+    - "Повідомлення зручно зібрати f-рядком: `raise ValueError(f\"age out of range: {age}\")`."
+  solution: |
+    def parse_age(text):
+        age = int(text)
+        if age < 0 or age > 150:
+            raise ValueError(f"age out of range: {age}")
+        return age
+  requires: []
+  runtime: browser
+
+- id: t4
+  type: code
+  title: "Перевірка вводу: перша правильна відповідь"
+  prompt: |
+    Це цикл з `age.py`, тільки замість `input()` відповіді користувача вже лежать у списку рядків. Напишіть
+    `first_valid_age(answers)`, яка йде по `answers` по черзі і повертає першу відповідь, що є цілим числом
+    від `0` до `150` включно, перетворену на `int`.
+
+    - Відповідь, на якій `int()` кидає `ValueError`, пропускається (як "спробуйте ще раз").
+    - Ціле число поза межами `0..150` теж пропускається.
+    - `int()` сам ігнорує пробіли по краях, тож `" 42 "` правильна відповідь.
+    - Якщо правильної відповіді немає, функція кидає `ValueError("no valid age in answers")`.
+
+    ```python
+    first_valid_age(["abc", "30"])           # 30
+    first_valid_age(["", "12.5", "-3", "7"]) # 7
+    first_valid_age(["x", "200"])            # ValueError: no valid age in answers
+    ```
+  starter: |
+    def first_valid_age(answers):
+        ...
+  harness: |
+    print(first_valid_age(["abc", "30"]))
+    print(first_valid_age(["", "12.5", "-3", " 42 "]))
+    print(first_valid_age(["7", "8"]))
+    try:
+        print(first_valid_age(["x", "200"]))
+    except ValueError as e:
+        print("ValueError:", e)
+    try:
+        print(first_valid_age([]))
+    except ValueError as e:
+        print("ValueError:", e)
+  expected: |
+    30
+    42
+    7
+    ValueError: no valid age in answers
+    ValueError: no valid age in answers
+  hints:
+    - "`for` по відповідях; у `try` лише `int(answer)`, на `ValueError` переходьте до наступної відповіді."
+    - "Після вдалого `int()` перевірте межі й одразу `return`. `raise` стоїть після циклу: туди доходимо, лише якщо жодна відповідь не підійшла."
+    - |
+      for answer in answers:
+          try:
+              age = int(answer)
+          except ValueError:
+              continue
+          if age >= 0 and age <= 150:
+              return age
+      raise ValueError("no valid age in answers")
+  solution: |
+    def first_valid_age(answers):
+        for answer in answers:
+            try:
+                age = int(answer)
+            except ValueError:
+                continue
+            if age >= 0 and age <= 150:
+                return age
+        raise ValueError("no valid age in answers")
+  requires: []
+  runtime: browser

@@ -1,0 +1,14 @@
+title: "Python: швидкий старт"
+modules:
+  - id: m1-first-programs
+    title: "Модуль 1. Перші програми"
+    lessons: [l01-running-code, l02-numbers, l03-strings-variables, l04-input-argv]
+  - id: m2-control-flow
+    title: "Модуль 2. Керування потоком"
+    lessons: [l05-booleans-if, l06-loops, l07-functions, l08-practice]
+  - id: m3-data
+    title: "Модуль 3. Дані"
+    lessons: [l09-lists, l10-dicts-tuples-sets, l11-files-json, l12-exceptions]
+  - id: m4-structure
+    title: "Модуль 4. Структура програми"
+    lessons: [l13-modules, l14-classes, l15-inheritance, l16-project-next]

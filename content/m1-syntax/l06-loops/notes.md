@@ -77,3 +77,7 @@
 - t5 `first_missing_required`: m1-l02 (`dict.get`, `is None`), m1-l03 (0 і False не порожні), m1-l04 (f-рядок), цей урок (вкладені `for`, `enumerate`, `continue`, вихід через `return`).
 - t6 `camel_to_snake` / `to_snake_keys` (перенесено з m1-l01): m1-l01 (`+=`, `and`), m1-l04 (`lower`, `isupper`, `startswith`), цей урок (`for` по рядку, `enumerate`, `.items()`, `continue`, `d[k] = v`).
 - q1-q4: лише цей урок (змінна циклу після `for`, `zip`, `for...else`, пізнє зв'язування).
+
+## Редакторська правка: зауваження рецензента
+
+- `duration_min`: 60 -> 165. Формула з `docs/lesson-spec.md`: (абзаци теорії × 2) + (завдання з кодом × 12) + (тести × 3), округлено до 15. Абзаців теорії 37, завдань з кодом 6, тестів 4: 37×2 + 6×12 + 4×3 = 158.

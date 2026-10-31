@@ -1,0 +1,13 @@
+# Реєстр курсів платформи (platform/build.py, platform/app.js).
+# id: латиниця, цифри, дефіс; іде в URL (#<id>/<урок>), у dist/<id>/course.json і в ключ прогресу pycourse.v1.<id>.
+# content_dir: папка з course.yaml і уроками, відносно кореня проєкту.
+# Перший курс у списку не обов'язково основний: курс за замовчуванням "senior" (старі посилання без префікса ведуть туди).
+courses:
+  - id: senior
+    title: "Python для Senior Frontend-розробника"
+    subtitle: "Повний курс: 8 модулів, капстоун FormBuilder"
+    content_dir: content
+  - id: basics
+    title: "Python: швидкий старт"
+    subtitle: "Легкий курс за офіційним туторіалом і Learn Python the Hard Way"
+    content_dir: content-basics

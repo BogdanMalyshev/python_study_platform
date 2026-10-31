@@ -3,7 +3,7 @@ id: m1-l09
 module: m1-syntax
 title: "lambda, функції вищого порядку і чому в Python пишуть def"
 summary: "Учень знає межі lambda і пише def там, де потрібне ім'я чи інструкція, сортує через key= замість компаратора, передає методи й функції з operator як key, розуміє лінивість map і filter, фіксує аргументи через functools.partial і замінює ланцюжки .filter().map().reduce() на any, all, sum, max з генераторним виразом."
-duration_min: 70
+duration_min: 180
 prerequisites: [m1-l08]
 ---
 

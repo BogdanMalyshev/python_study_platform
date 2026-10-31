@@ -3,7 +3,7 @@ id: m1-l10
 module: m1-syntax
 title: "Comprehensions замість map і filter"
 summary: "Учень замінює ланцюжки map/filter/reduce на list, dict і set comprehension та generator expression, читає й пише вкладені for, не плутає фільтр з умовним виразом, знає власний scope comprehension і walrus, і вміє вчасно повернутися до звичайного циклу."
-duration_min: 70
+duration_min: 180
 prerequisites: [m1-l09]
 ---
 

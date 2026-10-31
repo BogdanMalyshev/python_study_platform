@@ -1,0 +1,173 @@
+- id: t1
+  type: code
+  title: "Привітання"
+  prompt: |
+    Напишіть функцію `greet(name)`, яка **повертає** (не друкує) рядок `Привіт, <name>!`.
+
+    ```python
+    greet("Оля")  # -> 'Привіт, Оля!'
+    ```
+
+    `...` у стартовому коді це заглушка: тіло, яке нічого не робить. Замініть її своїм кодом.
+  starter: |
+    def greet(name):
+        ...
+  harness: |
+    print(greet("Оля"))
+    print(greet("Python"))
+  expected: |
+    Привіт, Оля!
+    Привіт, Python!
+  hints:
+    - "Тіло функції тут один рядок: `return` і f-рядок."
+    - "`return f\"Привіт, {name}!\"`"
+  solution: |
+    def greet(name):
+        return f"Привіт, {name}!"
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    def total_price(prices):
+        total = 0
+        for price in prices:
+            total = total + price
+
+    result = total_price([10, 20])
+    print(result)
+    ```
+  options: ["30", "None", "0", "NameError: name 'total' is not defined"]
+  answer: 1
+  explain: |
+    У функції немає `return`, тому вона повертає `None`, і саме його отримує `result`.
+    `30` справді обчислюється, але лишається в локальній змінній `total` і зникає разом з викликом:
+    Python, на відміну від стрілкових функцій JS без фігурних дужок, нічого не повертає неявно.
+    `0` було б, якби цикл не виконався і при цьому був `return total`. `NameError` тут не виникає,
+    бо `total` ніхто не читає поза функцією; помилка була б лише при `print(total)` у кінці.
+    Виправлення: додати `return total` після циклу, на рівні відступу `for`.
+
+- id: t2
+  type: code
+  title: "Ціна з валютою"
+  prompt: |
+    Напишіть функцію `format_price(amount, currency)`, яка повертає рядок з сумою з двома знаками після коми і валютою через пробіл.
+    Зробіть `currency` необов'язковим зі значенням за замовчуванням `"UAH"`.
+
+    ```python
+    format_price(12.5)          # -> '12.50 UAH'
+    format_price(3, "USD")      # -> '3.00 USD'
+    format_price(currency="EUR", amount=7)  # -> '7.00 EUR'
+    ```
+  starter: |
+    def format_price(amount, currency):
+        ...
+  harness: |
+    print(format_price(12.5))
+    print(format_price(3, "USD"))
+    print(format_price(currency="EUR", amount=0.1 + 0.2))
+  expected: |
+    12.50 UAH
+    3.00 USD
+    0.30 EUR
+  hints:
+    - "Значення за замовчуванням задається прямо в сигнатурі через `=`. Для двох знаків після коми згадайте формат у f-рядку з m1-l03."
+    - "Сигнатура `def format_price(amount, currency=\"UAH\"):`, формат `{amount:.2f}`."
+    - "`return f\"{amount:.2f} {currency}\"`"
+  solution: |
+    def format_price(amount, currency="UAH"):
+        return f"{amount:.2f} {currency}"
+  requires: []
+  runtime: browser
+
+- id: t3
+  type: code
+  title: "Поділити рахунок"
+  prompt: |
+    Напишіть функцію `split_bill(total, people)`, яка ділить ціле число гривень порівну між `people` людьми
+    і повертає два значення: скільки платить кожен (ціле число) і скільки гривень лишилось нерозподіленими.
+
+    ```python
+    each, rest = split_bill(100, 3)
+    print(each, rest)  # -> 33 1
+    ```
+  starter: |
+    def split_bill(total, people):
+        ...
+  harness: |
+    each, rest = split_bill(100, 3)
+    print(each, rest)
+    print(split_bill(90, 3))
+    print(split_bill(5, 10))
+  expected: |
+    33 1
+    (30, 0)
+    (0, 5)
+  hints:
+    - "Потрібні цілочисельне ділення і залишок від ділення з уроку m1-l02."
+    - "`total // people` дає частку кожного, `total % people` залишок."
+    - "`return total // people, total % people`"
+  solution: |
+    def split_bill(total, people):
+        return total // people, total % people
+  requires: []
+  runtime: browser
+
+- id: t4
+  type: code
+  title: "Збір коротких слів"
+  prompt: |
+    Напишіть функцію `collect_short(words, min_len=3, result=None)`, яка проходить по списку `words`
+    і додає в список `result` кожне слово, коротше за `min_len` символів. Функція повертає `result`.
+
+    - Якщо `result` не передали, функція починає з нового порожнього списку. Кожен такий виклик незалежний від попередніх.
+    - Якщо `result` передали, слова дописуються в кінець саме цього списку.
+    - Не використовуйте `[]` як значення за замовчуванням.
+
+    ```python
+    collect_short(["Оля", "Ян", "Максим", "Іо"])       # -> ['Ян', 'Іо']
+    collect_short(["кіт", "пес"], min_len=4)           # -> ['кіт', 'пес']
+    collect_short(["ab", "abcd"], result=["X"])        # -> ['X', 'ab']
+    ```
+  starter: |
+    def collect_short(words, min_len=3, result=None):
+        ...
+  harness: |
+    print(collect_short(["Оля", "Ян", "Максим", "Іо"]))
+    print(collect_short(["кіт", "пес"], min_len=4))
+    print(collect_short(["a"]))
+    print(collect_short([]))
+    seen = ["X"]
+    collect_short(["ab", "abcd"], result=seen)
+    print(seen)
+  expected: |
+    ['Ян', 'Іо']
+    ['кіт', 'пес']
+    ['a']
+    []
+    ['X', 'ab']
+  hints:
+    - "Спершу розберіться з `result`: якщо він `None`, створіть новий список. Далі звичайний `for` з `if` всередині й `append`."
+    - "Довжина слова це `len(word)`, умова `len(word) < min_len`. `return result` стоїть після циклу, не всередині нього."
+    - |
+      ```python
+      if result is None:
+          result = []
+      for word in words:
+          if len(word) < min_len:
+              result.append(word)
+      return result
+      ```
+  solution: |
+    def collect_short(words, min_len=3, result=None):
+        if result is None:
+            result = []
+        for word in words:
+            if len(word) < min_len:
+                result.append(word)
+        return result
+  requires: []
+  runtime: browser

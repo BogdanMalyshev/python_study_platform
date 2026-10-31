@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Python для Senior Frontend-розробника</title>
+<title>Курс Python</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -12,15 +12,22 @@
     <button class="iconbtn menu-btn" id="menuBtn" aria-label="Відкрити список уроків" aria-controls="left" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-    <a class="brand" href="#" id="brand"><span class="mark" aria-hidden="true">&gt;_</span><span id="courseTitle">Курс Python</span></a>
+    <div class="brand">
+      <a class="mark" href="#" id="brand" title="До поточного уроку" aria-label="До поточного уроку">&gt;_</a>
+      <span class="course-pick">
+        <select id="courseSelect" aria-label="Курс"><option>Курс Python</option></select>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </span>
+    </div>
     <div class="spacer"></div>
-    <div class="progress-wrap" title="Виконано завдань у всьому курсі">
+    <div class="progress-wrap" title="Виконано завдань у цьому курсі">
       <span id="globalText">0 / 0</span><span class="progress-word">завдань</span>
       <div class="bar" role="progressbar" aria-label="Прогрес курсу" id="globalBarWrap"><i id="globalBar"></i></div>
     </div>
     <div class="io">
+      <button class="btn small chat-btn" id="chatBtn" aria-controls="right" aria-expanded="false" title="Чат про цей урок">Чат</button>
       <button class="btn small" id="themeBtn" title="Тема: як у системі / світла / темна" aria-label="Перемкнути тему">Тема: система</button>
-      <button class="btn small" id="exportBtn" title="Зберегти прогрес у файл pycourse-progress.json">Експорт</button>
+      <button class="btn small" id="exportBtn" title="Зберегти прогрес курсу у файл">Експорт</button>
       <button class="btn small" id="importBtn" title="Відновити прогрес із файлу">Імпорт</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
@@ -31,9 +38,34 @@
     <main class="center" id="center">
       <article class="lesson" id="lesson"><p class="loading">Завантажую курс…</p></article>
     </main>
-    <aside class="right" id="right" aria-label="Навігація по уроку"></aside>
+    <aside class="right" id="right" aria-label="Зміст уроку і чат">
+      <div class="rtabs" role="tablist" aria-label="Права панель">
+        <button class="rtab" role="tab" id="tabToc" data-rtab="toc" aria-controls="rightToc" aria-selected="true">Зміст</button>
+        <button class="rtab" role="tab" id="tabChat" data-rtab="chat" aria-controls="chatPanel" aria-selected="false" tabindex="-1">Чат</button>
+        <button class="iconbtn rclose" id="rightClose" aria-label="Закрити панель">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="rpanel toc-panel" id="rightToc" role="tabpanel" aria-labelledby="tabToc"></div>
+      <div class="rpanel chat" id="chatPanel" role="tabpanel" aria-labelledby="tabChat" hidden>
+        <div class="chat-head">
+          <div class="chat-ctx" id="chatCtx"></div>
+          <button class="btn small" id="chatNew" title="Очистити історію цього уроку і почати нову сесію">Нова розмова</button>
+        </div>
+        <div class="chat-log" id="chatLog" aria-live="polite" aria-relevant="additions"></div>
+        <form class="chat-form" id="chatForm">
+          <div class="chat-err" id="chatErr" role="alert" hidden></div>
+          <textarea id="chatInput" rows="2" maxlength="8000" placeholder="Запитання про урок… (Enter надіслати, Shift+Enter новий рядок)" aria-label="Повідомлення в чат"></textarea>
+          <div class="chat-actions">
+            <span class="chat-hint" id="chatHint"></span>
+            <button class="btn primary small" type="submit" id="chatSend">Надіслати</button>
+          </div>
+        </form>
+      </div>
+    </aside>
   </div>
 </div>
+<button class="ask-sel" id="askSel" type="button" hidden>Запитати про це</button>
 <script src="vendor/marked/marked.umd.js"></script>
 <script src="vendor/hljs/highlight.min.js"></script>
 <script src="vendor/hljs/languages/typescript.min.js"></script>

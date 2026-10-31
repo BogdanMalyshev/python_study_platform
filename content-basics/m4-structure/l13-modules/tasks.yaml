@@ -1,0 +1,209 @@
+- id: t1
+  type: code
+  title: "Площа кола через math"
+  prompt: |
+    Напишіть функцію `circle_area(radius)`, яка повертає площу кола, округлену до двох знаків.
+    Формула: π · r². Число π візьміть з модуля `math`, імпорт напишіть самі, будь-якою з трьох форм.
+
+    ```python
+    circle_area(1)    # -> 3.14
+    circle_area(2.5)  # -> 19.63
+    ```
+  starter: |
+    def circle_area(radius):
+        ...
+  harness: |
+    print(circle_area(1))
+    print(circle_area(2.5))
+    print(circle_area(0))
+  expected: |
+    3.14
+    19.63
+    0.0
+  hints:
+    - "Імпорт стоїть на початку файла, над `def`. Потрібна лише константа `pi`."
+    - "Квадрат це `radius ** 2`, округлення `round(x, 2)` з уроку m1-l02."
+    - "`import math`, а в тілі `return round(math.pi * radius ** 2, 2)`."
+  solution: |
+    import math
+
+
+    def circle_area(radius):
+        return round(math.pi * radius ** 2, 2)
+  requires: []
+  runtime: browser
+
+- id: t2
+  type: code
+  title: "Скільки днів до дати"
+  prompt: |
+    Напишіть функцію `days_until(today, target)`, яка приймає два об'єкти `date` і повертає рядок:
+
+    - `"через N дн."`, якщо `target` пізніше за `today`;
+    - `"сьогодні"`, якщо дати однакові;
+    - `"минуло N дн."`, якщо `target` раніше (N додатне).
+
+    ```python
+    from datetime import date
+
+    days_until(date(2026, 10, 30), date(2026, 12, 25))  # -> 'через 56 дн.'
+    days_until(date(2026, 10, 30), date(2026, 10, 1))   # -> 'минуло 29 дн.'
+    ```
+  starter: |
+    from datetime import date
+
+
+    def days_until(today, target):
+        ...
+  harness: |
+    from datetime import date
+
+    print(days_until(date(2026, 10, 30), date(2026, 12, 25)))
+    print(days_until(date(2026, 10, 30), date(2026, 10, 30)))
+    print(days_until(date(2026, 10, 30), date(2026, 10, 1)))
+    print(days_until(date(2026, 12, 31), date(2027, 1, 1)))
+  expected: |
+    через 56 дн.
+    сьогодні
+    минуло 29 дн.
+    через 1 дн.
+  hints:
+    - "Різниця двох дат це `timedelta`, а кількість днів у ньому лежить в атрибуті `.days`."
+    - "Порахуйте `days = (target - today).days`, далі `if` / `elif` / `else` за знаком числа."
+    - "Для минулої дати `days` від'ємне, тому в рядок підставте `-days`: `f\"минуло {-days} дн.\"`."
+  solution: |
+    from datetime import date
+
+
+    def days_until(today, target):
+        days = (target - today).days
+        if days > 0:
+            return f"через {days} дн."
+        elif days == 0:
+            return "сьогодні"
+        else:
+            return f"минуло {-days} дн."
+  requires: []
+  runtime: browser
+
+- id: t3
+  type: code
+  title: "Графік чергувань"
+  prompt: |
+    Напишіть функцію `make_schedule(names, start, seed)`, яка складає графік чергувань:
+
+    1. Викликає `random.seed(seed)`, щоб порядок був відтворюваним.
+    2. Перемішує **копію** списку `names` через `random.shuffle` (вхідний список не змінюється).
+    3. Призначає першому в перемішаному списку дату `start`, другому наступний день і так далі.
+    4. Повертає список рядків вигляду `"2026-12-30 Olena"` (дата, пробіл, ім'я).
+
+    `str(date)` і f-рядок з датою дають формат `2026-12-30`. Для порожнього `names` поверніть `[]`.
+
+    ```python
+    from datetime import date
+
+    make_schedule(["Olena", "Taras", "Iryna", "Bohdan"], date(2026, 12, 30), 7)
+    # -> ['2026-12-30 Bohdan', '2026-12-31 Taras', '2027-01-01 Olena', '2027-01-02 Iryna']
+    ```
+  starter: |
+    import random
+    from datetime import timedelta
+
+
+    def make_schedule(names, start, seed):
+        ...
+  harness: |
+    from datetime import date
+
+    team = ["Olena", "Taras", "Iryna", "Bohdan"]
+    for line in make_schedule(team, date(2026, 12, 30), 7):
+        print(line)
+    print(make_schedule(team, date(2026, 12, 30), 7) == make_schedule(team, date(2026, 12, 30), 7))
+    print(team)
+    print(make_schedule([], date(2026, 1, 1), 1))
+  expected: |
+    2026-12-30 Bohdan
+    2026-12-31 Taras
+    2027-01-01 Olena
+    2027-01-02 Iryna
+    True
+    ['Olena', 'Taras', 'Iryna', 'Bohdan']
+    []
+  hints:
+    - "Порядок кроків важливий: спершу `seed`, потім `shuffle`. Копію списку дає зріз `names[:]` з уроку m3-l09."
+    - "Дата для i-го чергового це `start + timedelta(days=i)`; пройдіть `for i in range(len(shuffled))`."
+    - "`shuffled = names[:]`, `random.shuffle(shuffled)`, потім у циклі `schedule.append(f\"{start + timedelta(days=i)} {shuffled[i]}\")`."
+  solution: |
+    import random
+    from datetime import timedelta
+
+
+    def make_schedule(names, start, seed):
+        random.seed(seed)
+        shuffled = names[:]
+        random.shuffle(shuffled)
+        schedule = []
+        for i in range(len(shuffled)):
+            day = start + timedelta(days=i)
+            schedule.append(f"{day} {shuffled[i]}")
+        return schedule
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    У папці два файли. Що надрукує `python app.py`?
+    ```python
+    # file: helpers.py
+    print(__name__)
+
+    if __name__ == "__main__":
+        print("demo")
+    ```
+    ```python
+    # file: app.py
+    import helpers
+    ```
+  options:
+    - "`helpers`"
+    - "`__main__`, а потім `demo`"
+    - "`helpers`, а потім `demo`"
+    - "Нічого: модуль лише імпортовано, жодна функція не викликалась"
+  answer: 0
+  explain: |
+    При імпорті Python виконує весь код верхнього рівня `helpers.py`, тому `print(__name__)` спрацьовує, і `__name__` там дорівнює імені модуля, `helpers`. Рядок `"__main__"` отримує лише файл, який запустили напряму, тут це `app.py`, тому блок з `demo` пропускається.
+    Варіант "нічого" це інтуїція з ESM, де модуль без побічних ефектів нічого не робить. Але `print` на верхньому рівні і є побічний ефект, і він виконається при першому ж імпорті. Варіант з `__main__` був би правильним для `python helpers.py`.
+
+- id: p1
+  type: project
+  title: "FizzBuzz у двох файлах: логіка і запуск"
+  prompt: |
+    Розбийте FizzBuzz з уроку m2-l08 на два файли в папці `practice-basics/m4-l13/` у корені курсу.
+
+    1. `fizzbuzz.py`: функція `fizzbuzz(n)`, яка повертає рядок `"Fizz"` для кратних 3, `"Buzz"` для кратних 5,
+       `"FizzBuzz"` для кратних 15 і саме число рядком (`"7"`) в інших випадках. Нічого не друкує при імпорті.
+       Можете додати самоперевірку під `if __name__ == "__main__":`.
+    2. `main.py`: імпортує `fizzbuzz` з сусіднього файла, бере число N з `sys.argv[1]` (урок m1-l04) і друкує
+       результати для 1…N, по одному в рядку. Код запуску теж під `if __name__ == "__main__":`.
+
+    ```text
+    $ .venv/bin/python practice-basics/m4-l13/main.py 5
+    1
+    2
+    Fizz
+    4
+    Buzz
+    ```
+
+    Перевірка запускається з кореня курсу. `PYTHONPATH=practice-basics/m4-l13` додає вашу папку в `sys.path`,
+    щоб `import fizzbuzz` спрацював з будь-якого місця. Команда перевіряє три речі: імпорт `fizzbuzz` нічого
+    не друкує, функція повертає правильні значення, а `main.py 15` закінчується рядком `FizzBuzz`.
+    Успіх виглядає як один рядок `FizzBuzz` і код виходу 0.
+  checklist:
+    - "`practice-basics/m4-l13/fizzbuzz.py` містить `fizzbuzz(n)`, яка повертає рядок, а не друкує"
+    - "Імпорт `fizzbuzz` нічого не друкує: весь демонстраційний код під `if __name__ == \"__main__\":`"
+    - "`main.py` імпортує функцію з `fizzbuzz.py`, а не копіює її"
+    - "`.venv/bin/python practice-basics/m4-l13/main.py 15` друкує 15 рядків, останній `FizzBuzz`"
+    - "Жоден файл у папці не зветься як модуль стандартної бібліотеки (`random.py`, `math.py` тощо)"
+  verify: "test -z \"$(PYTHONPATH=practice-basics/m4-l13 .venv/bin/python -c 'import fizzbuzz')\" && PYTHONPATH=practice-basics/m4-l13 .venv/bin/python -c \"from fizzbuzz import fizzbuzz; assert [fizzbuzz(n) for n in (3, 5, 15, 7)] == ['Fizz', 'Buzz', 'FizzBuzz', '7'], 'fizzbuzz() returns wrong values'\" && .venv/bin/python practice-basics/m4-l13/main.py 15 | tail -n 1 | grep -x FizzBuzz"

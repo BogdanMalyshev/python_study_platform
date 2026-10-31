@@ -1,0 +1,328 @@
+- id: t1
+  type: code
+  title: "Корова: перший підклас"
+  prompt: |
+    Клас `Animal` вже є в стартовому коді. Напишіть підклас `Cow`, який перевизначає лише `speak`
+    і повертає `"Moo"`. `__init__` і `introduce` писати не треба, вони прийдуть від `Animal`.
+
+    ```python
+    Cow("Milka").introduce()   # "Milka says Moo"
+    ```
+  starter: |
+    class Animal:
+        def __init__(self, name):
+            self.name = name
+
+        def speak(self):
+            return "..."
+
+        def introduce(self):
+            return f"{self.name} says {self.speak()}"
+
+
+    # ваш клас Cow тут
+  harness: |
+    milka = Cow("Milka")
+    print(milka.introduce())
+    print(isinstance(milka, Animal))
+    print(Animal("Generic").introduce())
+  expected: |
+    Milka says Moo
+    True
+    Generic says ...
+  hints:
+    - "Батьківський клас вказується в дужках після імені нового класу. Усередині потрібен один метод."
+    - "class Cow(Animal): і всередині def speak(self): return \"Moo\""
+  solution: |
+    class Animal:
+        def __init__(self, name):
+            self.name = name
+
+        def speak(self):
+            return "..."
+
+        def introduce(self):
+            return f"{self.name} says {self.speak()}"
+
+
+    class Cow(Animal):
+        def speak(self):
+            return "Moo"
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    class Animal:
+        def __init__(self, name):
+            self.name = name
+
+
+    class Dog(Animal):
+        def __init__(self, name, breed):
+            self.breed = breed
+
+
+    rex = Dog("Rex", "labrador")
+    print(rex.breed)
+    print(rex.name)
+    ```
+  options:
+    - "labrador, а потім AttributeError: 'Dog' object has no attribute 'name'"
+    - "Нічого: ще на Dog(...) буде помилка, бо не викликано батьківський конструктор"
+    - "labrador і Rex: Python сам викликає Animal.__init__ перед Dog.__init__"
+    - "labrador і None"
+  answer: 0
+  explain: |
+    Власний `__init__` у `Dog` повністю замінює батьківський, а `Animal.__init__` викликається лише
+    через `super().__init__(name)`. Тут його ніхто не викликав, тож `self.name` так і не з'явився.
+    Python цього не перевіряє при створенні об'єкта (на відміну від JS, де `this` до `super()` дає
+    ReferenceError), тому `Dog(...)` створюється без помилок, `rex.breed` друкується, а падає саме
+    читання `rex.name`. Неіснуючий атрибут в Python не дає `None` чи `undefined`, а кидає `AttributeError`.
+
+- id: t2
+  type: code
+  title: "Менеджер: super().__init__ і super().describe()"
+  prompt: |
+    `Employee` вже є: він зберігає `name`, `salary` і будує `email` з імені. Напишіть підклас `Manager`:
+
+    - `__init__(self, name, salary, team)`: батьківську частину (ім'я, зарплата, email) зробіть через
+      `super().__init__`, а список імен `team` збережіть в `self.team`;
+    - `describe()`: бере батьківський опис і дописує `", team of N"`, де N це кількість людей у команді.
+
+    ```python
+    Manager("Olena", 5000, ["Taras", "Ira"]).describe()   # "Olena: 5000, team of 2"
+    ```
+  starter: |
+    class Employee:
+        def __init__(self, name, salary):
+            self.name = name
+            self.salary = salary
+            self.email = name.lower() + "@company.com"
+
+        def describe(self):
+            return f"{self.name}: {self.salary}"
+
+
+    class Manager(Employee):
+        ...
+  harness: |
+    boss = Manager("Olena", 5000, ["Taras", "Ira"])
+    print(boss.name, boss.salary, boss.email)
+    print(boss.team)
+    print(boss.describe())
+    print(isinstance(boss, Employee))
+    print(Employee("Ira", 3000).describe())
+  expected: |
+    Olena 5000 olena@company.com
+    ['Taras', 'Ira']
+    Olena: 5000, team of 2
+    True
+    Ira: 3000
+  hints:
+    - "Перший рядок нового __init__ передає батькові ті аргументи, які він приймає. Опис будується з результату батьківського describe."
+    - "super().__init__(name, salary), далі self.team = team. У describe: super().describe() плюс f-рядок з len(self.team)."
+  solution: |
+    class Employee:
+        def __init__(self, name, salary):
+            self.name = name
+            self.salary = salary
+            self.email = name.lower() + "@company.com"
+
+        def describe(self):
+            return f"{self.name}: {self.salary}"
+
+
+    class Manager(Employee):
+        def __init__(self, name, salary, team):
+            super().__init__(name, salary)
+            self.team = team
+
+        def describe(self):
+            return super().describe() + f", team of {len(self.team)}"
+  requires: []
+  runtime: browser
+
+- id: t3
+  type: code
+  title: "Два поля форми через спільного батька"
+  prompt: |
+    У стартовому коді два класи поля форми з однаковими `__init__` і `describe`. Вони відрізняються
+    лише методом `validate`. Перепишіть їх так:
+
+    - новий клас `Field` з `__init__(self, label, required=False)` і `describe()`, перенесеними без змін;
+    - `TextField(Field)` і `NumberField(Field)` містять лише власний `validate`.
+
+    `TextField.validate(value)` повертає `True`, якщо значення це рядок, `NumberField.validate(value)`,
+    якщо це `int`. Перевірка дивиться, що `describe` у підкласах саме успадкований, а не скопійований.
+  starter: |
+    class TextField:
+        def __init__(self, label, required=False):
+            self.label = label
+            self.required = required
+
+        def describe(self):
+            if self.required:
+                return f"{self.label} (required)"
+            return self.label
+
+        def validate(self, value):
+            return isinstance(value, str)
+
+
+    class NumberField:
+        def __init__(self, label, required=False):
+            self.label = label
+            self.required = required
+
+        def describe(self):
+            if self.required:
+                return f"{self.label} (required)"
+            return self.label
+
+        def validate(self, value):
+            return isinstance(value, int)
+  harness: |
+    name = TextField("Name", required=True)
+    age = NumberField("Age")
+    print(name.describe(), "|", age.describe())
+    print(name.validate("Olena"), name.validate(42))
+    print(age.validate(42), age.validate("42"))
+    print(isinstance(name, Field), isinstance(age, Field))
+    print(TextField.describe is Field.describe, NumberField.__init__ is Field.__init__)
+  expected: |
+    Name (required) | Age
+    True False
+    True False
+    True True
+    True True
+  hints:
+    - "Скопіюйте __init__ і describe з будь-якого класу в новий Field, а з обох підкласів їх видаліть."
+    - "class Field: з __init__ і describe; class TextField(Field): лише def validate(self, value): return isinstance(value, str)."
+  solution: |
+    class Field:
+        def __init__(self, label, required=False):
+            self.label = label
+            self.required = required
+
+        def describe(self):
+            if self.required:
+                return f"{self.label} (required)"
+            return self.label
+
+
+    class TextField(Field):
+        def validate(self, value):
+            return isinstance(value, str)
+
+
+    class NumberField(Field):
+        def validate(self, value):
+            return isinstance(value, int)
+  requires: []
+  runtime: browser
+
+- id: t4
+  type: code
+  title: "Замовлення з доставкою: наслідування плюс композиція"
+  prompt: |
+    Поєднайте все з уроку.
+
+    1. `Delivery` вже є: самовивіз у місті `city`, коштує 0. Напишіть підклас `Courier`:
+       `__init__(self, city, street)` (місто через `super().__init__`), `cost()` повертає `80`,
+       `describe()` повертає `"courier to <street>, <city>"`.
+    2. Напишіть `Order`, який має доставку, а не є нею:
+       - `__init__(self, customer, delivery)` зберігає обидва і порожній список `items`;
+       - `add_item(name, price)` додає в `items` кортеж `(name, price)`;
+       - `total()` повертає суму цін плюс `self.delivery.cost()`;
+       - `receipt()` повертає `"<customer> | <опис доставки> | items: <кількість> | total: <total()>"`.
+
+    ```python
+    order = Order("Taras", Courier("Lviv", "Rynok 1"))
+    order.add_item("lamp", 900)
+    order.receipt()   # "Taras | courier to Rynok 1, Lviv | items: 1 | total: 980"
+    ```
+  starter: |
+    class Delivery:
+        def __init__(self, city):
+            self.city = city
+
+        def cost(self):
+            return 0
+
+        def describe(self):
+            return f"pickup in {self.city}"
+
+
+    class Courier(Delivery):
+        ...
+
+
+    class Order:
+        ...
+  harness: |
+    first = Order("Olena", Delivery("Kyiv"))
+    first.add_item("book", 300)
+    first.add_item("pen", 25)
+    print(first.receipt())
+
+    second = Order("Taras", Courier("Lviv", "Rynok 1"))
+    second.add_item("lamp", 900)
+    print(second.receipt())
+    print(second.delivery.city, second.items)
+    print(isinstance(second.delivery, Delivery), isinstance(second, Delivery))
+  expected: |
+    Olena | pickup in Kyiv | items: 2 | total: 325
+    Taras | courier to Rynok 1, Lviv | items: 1 | total: 980
+    Lviv [('lamp', 900)]
+    True False
+  hints:
+    - "Courier це наслідування (кур'єр є різновидом доставки), Order це композиція: доставка лежить в атрибуті self.delivery, і Order лише кличе її методи."
+    - "У total() пройдіться циклом по self.items, ціна це item[1], накопичте суму і додайте self.delivery.cost()."
+    - "receipt: f\"{self.customer} | {self.delivery.describe()} | items: {len(self.items)} | total: {self.total()}\""
+  solution: |
+    class Delivery:
+        def __init__(self, city):
+            self.city = city
+
+        def cost(self):
+            return 0
+
+        def describe(self):
+            return f"pickup in {self.city}"
+
+
+    class Courier(Delivery):
+        def __init__(self, city, street):
+            super().__init__(city)
+            self.street = street
+
+        def cost(self):
+            return 80
+
+        def describe(self):
+            return f"courier to {self.street}, {self.city}"
+
+
+    class Order:
+        def __init__(self, customer, delivery):
+            self.customer = customer
+            self.delivery = delivery
+            self.items = []
+
+        def add_item(self, name, price):
+            self.items.append((name, price))
+
+        def total(self):
+            result = 0
+            for item in self.items:
+                result += item[1]
+            return result + self.delivery.cost()
+
+        def receipt(self):
+            return f"{self.customer} | {self.delivery.describe()} | items: {len(self.items)} | total: {self.total()}"
+  requires: []
+  runtime: browser

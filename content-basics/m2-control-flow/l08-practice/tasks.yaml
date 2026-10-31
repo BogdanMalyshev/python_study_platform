@@ -1,0 +1,360 @@
+- id: t1
+  type: code
+  title: "FizzBuzz для одного числа"
+  prompt: |
+    Напишіть `fizzbuzz(n)`, яка повертає рядок для одного числа:
+
+    - `"FizzBuzz"`, якщо `n` ділиться і на 3, і на 5;
+    - `"Fizz"`, якщо ділиться лише на 3;
+    - `"Buzz"`, якщо ділиться лише на 5;
+    - саме число рядком в усіх інших випадках.
+
+    Функція повертає, а не друкує: цикл від 1 до 15 і `print` уже є в харнесі.
+
+    ```python
+    fizzbuzz(9)    # 'Fizz'
+    fizzbuzz(7)    # '7'
+    ```
+  starter: |
+    def fizzbuzz(n):
+        ...
+  harness: |
+    for n in range(1, 16):
+        print(fizzbuzz(n))
+  expected: |
+    1
+    2
+    Fizz
+    4
+    Buzz
+    Fizz
+    7
+    8
+    Fizz
+    Buzz
+    11
+    Fizz
+    13
+    14
+    FizzBuzz
+  hints:
+    - "Подільність перевіряє залишок від ділення `%`. Порядок перевірок важливий: найсуворішу умову ставте першою."
+    - "`if n % 15 == 0:` іде перед перевірками на 3 і на 5. Число рядком дає f-рядок `f\"{n}\"`."
+  solution: |
+    def fizzbuzz(n):
+        if n % 15 == 0:
+            return "FizzBuzz"
+        elif n % 3 == 0:
+            return "Fizz"
+        elif n % 5 == 0:
+            return "Buzz"
+        else:
+            return f"{n}"
+  requires: []
+  runtime: browser
+
+- id: t2
+  type: code
+  title: "Лічильник голосних"
+  prompt: |
+    Напишіть `count_vowels(text)`, яка повертає кількість голосних `a e i o u` у рядку.
+    Великі й малі літери рахуються однаково, `y` голосною не вважається.
+
+    ```python
+    count_vowels("Hello World")   # 3
+    count_vowels("")              # 0
+    ```
+  starter: |
+    def count_vowels(text):
+        ...
+  harness: |
+    print(count_vowels("Hello World"))
+    print(count_vowels("PYTHON"))
+    print(count_vowels(""))
+    print(count_vowels("rhythm"))
+    print(count_vowels("AEIOU aeiou"))
+  expected: |
+    3
+    1
+    0
+    0
+    10
+  hints:
+    - "Лічильник у змінній, цикл по символах рядка, і перевірка, чи символ є серед голосних. Регістр зручно вирівняти один раз до циклу."
+    - "`for ch in text.lower():` і `if ch in \"aeiou\":`. Перевірте відступ `return`: він на рівні `for`, а не всередині."
+  solution: |
+    def count_vowels(text):
+        count = 0
+        for ch in text.lower():
+            if ch in "aeiou":
+                count = count + 1
+        return count
+  requires: []
+  runtime: browser
+
+- id: t3
+  type: code
+  title: "Перевірка пароля за правилами"
+  prompt: |
+    Напишіть дві функції.
+
+    `password_problems(password)` повертає список проблем пароля, порожній список, якщо їх немає.
+    Правила перевіряються в такому порядку, і кожна порушена дає свій рядок:
+
+    1. довжина менше 8 символів: `"закоротий"`;
+    2. немає жодної цифри: `"немає цифри"`;
+    3. немає жодної великої літери: `"немає великої літери"`;
+    4. є хоча б один пробіл: `"є пробіл"`.
+
+    `report_password(password)` нічого не повертає, а друкує `"<пароль>: OK"`, якщо проблем немає,
+    або `"<пароль>: "` і проблеми через кому з пробілом.
+
+    ```python
+    password_problems("Secret123")   # []
+    report_password("short1")        # друкує: short1: закоротий, немає великої літери
+    ```
+
+    Методи рядка поза пройденими не потрібні: велику літеру видає `ch != ch.lower()`, цифру `ch in "0123456789"`.
+  starter: |
+    def password_problems(password):
+        ...
+
+
+    def report_password(password):
+        ...
+  harness: |
+    print(password_problems("Secret123"))
+    print(password_problems("abc"))
+    print(password_problems("my Secret 1"))
+    report_password("Secret123")
+    report_password("short1")
+    report_password("")
+  expected: |
+    []
+    ['закоротий', 'немає цифри', 'немає великої літери']
+    ['є пробіл']
+    Secret123: OK
+    short1: закоротий, немає великої літери
+    : закоротий, немає цифри, немає великої літери
+  hints:
+    - "Заведіть порожній список проблем і для кожного правила додавайте рядок через `append`. Для цифри й великої літери потрібен прапорець, який цикл по символах перемикає в `True`."
+    - "`has_digit = False`, потім `for ch in password:` з `if ch in \"0123456789\": has_digit = True`; після циклу `if not has_digit: problems.append(\"немає цифри\")`. Пробіл перевіряє `\" \" in password`."
+    - "У `report_password`: `problems = password_problems(password)`, далі `if not problems:` друкуєте OK, інакше `\", \".join(problems)` у f-рядку."
+  solution: |
+    def password_problems(password):
+        problems = []
+        if len(password) < 8:
+            problems.append("закоротий")
+        has_digit = False
+        has_upper = False
+        for ch in password:
+            if ch in "0123456789":
+                has_digit = True
+            if ch != ch.lower():
+                has_upper = True
+        if not has_digit:
+            problems.append("немає цифри")
+        if not has_upper:
+            problems.append("немає великої літери")
+        if " " in password:
+            problems.append("є пробіл")
+        return problems
+
+
+    def report_password(password):
+        problems = password_problems(password)
+        if not problems:
+            print(f"{password}: OK")
+        else:
+            print(f"{password}: " + ", ".join(problems))
+  requires: []
+  runtime: browser
+
+- id: t4
+  type: code
+  title: "Калькулятор з оператором-рядком"
+  prompt: |
+    Напишіть `calculate(a, op, b)`, де `op` один з рядків `"+"`, `"-"`, `"*"`, `"/"`.
+    Функція повертає результат операції. Для ділення на нуль і для будь-якого іншого оператора
+    вона повертає `None`, а не падає.
+
+    ```python
+    calculate(7, "/", 2)    # 3.5
+    calculate(1, "/", 0)    # None
+    calculate(2, "^", 3)    # None
+    ```
+  starter: |
+    def calculate(a, op, b):
+        ...
+  harness: |
+    print(calculate(2, "+", 3))
+    print(calculate(10, "-", 15))
+    print(calculate(4, "*", 2.5))
+    print(calculate(7, "/", 2))
+    print(calculate(1, "/", 0))
+    print(calculate(2, "^", 3))
+  expected: |
+    5
+    -5
+    10.0
+    3.5
+    None
+    None
+  hints:
+    - "Ланцюжок `if` / `elif` по значенню `op`. Ділення на нуль треба відсікти до того, як Python спробує поділити."
+    - "У гілці `elif op == \"/\":` спершу `if b == 0: return None`, потім `return a / b`. Наприкінці, після всіх `elif`, `return None` для невідомого оператора."
+  solution: |
+    def calculate(a, op, b):
+        if op == "+":
+            return a + b
+        elif op == "-":
+            return a - b
+        elif op == "*":
+            return a * b
+        elif op == "/":
+            if b == 0:
+                return None
+            return a / b
+        return None
+  requires: []
+  runtime: browser
+
+- id: t5
+  type: code
+  title: "Калькулятор рядків зі звітом"
+  prompt: |
+    Готова `calculate` з попереднього завдання вже є в стартовому коді. Допишіть дві функції.
+
+    `evaluate(line)` отримує рядок виду `"3 + 4"`: число, оператор і число через пробіл.
+    Числа завжди цілі. Функція повертає результат `calculate` або `None`, якщо частин після
+    `split()` не рівно три (наприклад, `"7 +"`).
+
+    `print_report(lines)` отримує список таких рядків і для кожного друкує `"<рядок> = <результат>"`
+    або `"<рядок> = помилка"`, якщо результату немає. Наприкінці друкує `"Успішно: X з Y"`.
+    Зверніть увагу: `"5 - 5"` дає `0`, і це успіх, а не помилка.
+
+    ```python
+    evaluate("6 * 7")    # 42
+    evaluate("7 +")      # None
+    ```
+  starter: |
+    def calculate(a, op, b):
+        if op == "+":
+            return a + b
+        elif op == "-":
+            return a - b
+        elif op == "*":
+            return a * b
+        elif op == "/":
+            if b == 0:
+                return None
+            return a / b
+        return None
+
+
+    def evaluate(line):
+        ...
+
+
+    def print_report(lines):
+        ...
+  harness: |
+    print(evaluate("6 * 7"))
+    print(evaluate("7 +"))
+    print_report(["3 + 4", "10 / 4", "5 - 5", "-3 * 4", "1 / 0", "2 ^ 8", "7 +"])
+  expected: |
+    42
+    None
+    3 + 4 = 7
+    10 / 4 = 2.5
+    5 - 5 = 0
+    -3 * 4 = -12
+    1 / 0 = помилка
+    2 ^ 8 = помилка
+    7 + = помилка
+    Успішно: 4 з 7
+  hints:
+    - "`evaluate` спершу розбиває рядок і перевіряє кількість частин, потім перетворює крайні частини на числа й передає все в `calculate`. `print_report` не рахує сама, а викликає `evaluate` для кожного рядка і веде лічильник успіхів."
+    - "`parts = line.split()`, `if len(parts) != 3: return None`, далі `int(parts[0])` і `int(parts[2])`. Щоб нуль не став помилкою, у звіті перевіряйте `if result is None:`, а не `if not result:`."
+    - "У `print_report`: `ok = 0`, цикл `for line in lines:` з `result = evaluate(line)`, гілки `is None` і `else` (там `ok = ok + 1`), після циклу `print(f\"Успішно: {ok} з {len(lines)}\")`."
+  solution: |
+    def calculate(a, op, b):
+        if op == "+":
+            return a + b
+        elif op == "-":
+            return a - b
+        elif op == "*":
+            return a * b
+        elif op == "/":
+            if b == 0:
+                return None
+            return a / b
+        return None
+
+
+    def evaluate(line):
+        parts = line.split()
+        if len(parts) != 3:
+            return None
+        return calculate(int(parts[0]), parts[1], int(parts[2]))
+
+
+    def print_report(lines):
+        ok = 0
+        for line in lines:
+            result = evaluate(line)
+            if result is None:
+                print(f"{line} = помилка")
+            else:
+                print(f"{line} = {result}")
+                ok = ok + 1
+        print(f"Успішно: {ok} з {len(lines)}")
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Файл `stats.py` впав з таким traceback (шлях скорочено). Який кадр показує рядок, де саме стався виняток?
+    ```python
+    def average(numbers):
+        total = 0
+        for n in numbers:
+            total = total + n
+        return total / len(numbers)
+
+
+    def report(numbers):
+        print("Середнє:", average(numbers))
+
+
+    report([4, 8])
+    report([])
+    ```
+    ```text
+    Середнє: 6.0
+    Traceback (most recent call last):
+      File ".../stats.py", line 13, in <module>
+        report([])
+      File ".../stats.py", line 9, in report
+        print("Середнє:", average(numbers))
+                          ^^^^^^^^^^^^^^^^
+      File ".../stats.py", line 5, in average
+        return total / len(numbers)
+               ~~~~~~^~~~~~~~~~~~~~
+    ZeroDivisionError: division by zero
+    ```
+  options:
+    - "У нижньому: рядок 5 в `average`, ділення на `len([])`, тобто на 0"
+    - "У верхньому: рядок 13, бо це перший рядок traceback"
+    - "У середньому: рядок 9 в `report`, бо `^` підкреслює виклик"
+    - "Ні в якому: виняток стався у вбудованій функції `len`, її кадру не видно"
+  answer: 0
+  explain: |
+    `most recent call last`: найсвіжіший кадр унизу, поруч із `ZeroDivisionError`, і це рядок 5,
+    де `total / len(numbers)` ділить на нуль. Верхній кадр (рядок 13) це місце, звідки все почалося,
+    його бачать першим за звичкою зі стеку JS, де порядок зворотний. Середній кадр (рядок 9) лише
+    показує, де викликали `average`, підкреслення `^` там позначає виклик, а не причину. `len([])`
+    спрацював нормально і повернув `0`; помилка в операторі `/`, на який і вказує `^` у нижньому кадрі.
+    Виправляти можна в будь-якому з кадрів (не викликати з порожнім списком або перевіряти його
+    в `average`), але знайти причину треба знизу.

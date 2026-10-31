@@ -20,7 +20,8 @@
 <body>
 <main>
   <h1>Самоперевірка курсу</h1>
-  <p class="muted">Проганяє рішення кожного завдання з кодом через той самий Python-воркер, що й платформа. Параметри: <code>?only=m2-l09</code>, <code>?live=0</code> (без живих прикладів), <code>?starter=0</code>, <code>?pyodide=&lt;base url&gt;</code>.</p>
+  <p id="courseLine">Курс: <b id="courseName">…</b> <code id="courseId"></code> <span class="muted" id="courseOther"></span></p>
+  <p class="muted">Проганяє рішення кожного завдання з кодом через той самий Python-воркер, що й платформа. Параметри: <code>?course=basics</code> (типово <code>senior</code>), <code>?only=m2-l09</code>, <code>?live=0</code> (без живих прикладів), <code>?starter=0</code>, <code>?pyodide=&lt;base url&gt;</code>.</p>
   <div id="summary">Запускаю…</div>
   <table><thead><tr><th>Що</th><th>Результат</th><th>Деталі</th></tr></thead><tbody id="rows"></tbody></table>
 </main>
@@ -29,6 +30,7 @@
 <script>
 'use strict';
 const params = new URLSearchParams(location.search);
+const courseId = params.get('course') || 'senior';
 const only = params.get('only');
 const doLive = params.get('live') !== '0';
 const doStarter = params.get('starter') !== '0';
@@ -36,7 +38,7 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const rows = document.getElementById('rows');
 const summaryEl = document.getElementById('summary');
 const stats = { solutions: 0, solutionsPassed: 0, startersPassedWrongly: 0, live: 0, liveMatched: 0, failures: [] };
-window.__selftest = { done: false, stats };
+window.__selftest = { done: false, course: courseId, stats };
 
 function addRow(what, cls, verdict, details) {
   rows.insertAdjacentHTML('beforeend', `<tr><td>${esc(what)}</td><td class="${cls}">${esc(verdict)}</td><td>${details ? `<pre>${esc(details)}</pre>` : ''}</td></tr>`);
@@ -68,7 +70,21 @@ async function check(code, task) {
 }
 
 (async () => {
-  const course = await (await fetch('dist/course.json', { cache: 'no-store' })).json();
+  document.getElementById('courseId').textContent = courseId;
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(courseId)) throw new Error(`некоректний id курсу: ${courseId}`);
+  let registry = null;
+  try { registry = await (await fetch('dist/courses.json', { cache: 'no-store' })).json(); } catch (e) { /* titles only */ }
+  const entry = registry && registry.courses.find((c) => c.id === courseId);
+  if (registry && !entry) throw new Error(`курсу ${courseId} немає в courses.yaml (є: ${registry.courses.map((c) => c.id).join(', ')})`);
+  if (registry) {
+    const others = registry.courses.filter((c) => c.id !== courseId).map((c) => `<a href="?course=${esc(c.id)}">${esc(c.id)}</a>`);
+    document.getElementById('courseOther').innerHTML = others.length ? `інші: ${others.join(', ')}` : '';
+  }
+  const resp = await fetch(`dist/${courseId}/course.json`, { cache: 'no-store' });
+  if (!resp.ok) throw new Error(`dist/${courseId}/course.json: HTTP ${resp.status}\n${await resp.text()}`);
+  const course = await resp.json();
+  document.getElementById('courseName').textContent = course.title || (entry && entry.title) || courseId;
+  document.title = `Самоперевірка: ${course.title || courseId}`;
   const lessons = course.modules.flatMap((m) => m.lessons).filter((l) => l.written && (!only || l.id === only));
   const t0 = performance.now();
   for (const lesson of lessons) {
@@ -108,7 +124,8 @@ async function check(code, task) {
   stats.python = info.python;
   stats.pyodide = info.version;
   stats.seconds = Math.round((performance.now() - t0) / 1000);
-  summaryEl.textContent = `Pyodide ${info.version}, Python ${info.python}, ${stats.seconds} с
+  summaryEl.textContent = `Курс ${courseId}: ${lessons.length} уроків${only ? ` (only=${only})` : ''}
+${info.version ? `Pyodide ${info.version}, Python ${info.python}` : 'Python не запускався (немає завдань з кодом)'}, ${stats.seconds} с
 Рішення завдань з кодом: ${stats.solutionsPassed}/${stats.solutions} пройшли${stats.failures.length ? `\nНе пройшли: ${stats.failures.join(', ')}` : ''}
 Стартовий код, що вже проходить: ${stats.startersPassedWrongly}${doStarter ? '' : ' (не перевірялось)'}
 Живі приклади з блоком text, вивід збігся: ${stats.liveMatched}/${stats.live}${doLive ? '' : ' (не перевірялось)'}`;

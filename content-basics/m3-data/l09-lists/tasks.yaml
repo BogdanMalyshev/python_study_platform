@@ -1,0 +1,192 @@
+- id: t1
+  type: code
+  title: "Перший і останній"
+  prompt: |
+    Напишіть `edges(items)`, яка повертає кортеж `(перший, останній)` елементів непорожнього списку.
+    Довжину списку для останнього елемента не рахуйте.
+
+    ```python
+    edges(["name", "email", "phone"])   # ('name', 'phone')
+    edges([42])                         # (42, 42)
+    ```
+  starter: |
+    def edges(items):
+        ...
+  harness: |
+    print(edges(["name", "email", "phone"]))
+    print(edges([42]))
+  expected: |
+    ('name', 'phone')
+    (42, 42)
+  hints:
+    - "Від'ємний індекс рахує з кінця списку."
+    - "return items[0], items[-1]"
+  solution: |
+    def edges(items):
+        return items[0], items[-1]
+  requires: []
+  runtime: browser
+
+- id: t2
+  type: code
+  title: "Сторінка списку"
+  prompt: |
+    Напишіть `page(items, number, size)`, яка повертає сторінку з номером `number` (нумерація з 1),
+    по `size` елементів на сторінці. Якщо сторінка неповна, повертається те, що є; якщо сторінки
+    не існує, порожній список. Без циклів і без перевірок довжини: усе робить один зріз.
+
+    ```python
+    page(["a", "b", "c", "d", "e"], 1, 2)   # ['a', 'b']
+    page(["a", "b", "c", "d", "e"], 3, 2)   # ['e']
+    page(["a", "b", "c", "d", "e"], 4, 2)   # []
+    ```
+  starter: |
+    def page(items, number, size):
+        ...
+  harness: |
+    fields = ["a", "b", "c", "d", "e"]
+    print(page(fields, 1, 2))
+    print(page(fields, 2, 2))
+    print(page(fields, 3, 2))
+    print(page(fields, 4, 2))
+    print(page(fields, 1, 10))
+  expected: |
+    ['a', 'b']
+    ['c', 'd']
+    ['e']
+    []
+    ['a', 'b', 'c', 'd', 'e']
+  hints:
+    - "Порахуйте індекс першого елемента сторінки. Межі зрізу, що виходять за список, обрізаються самі."
+    - "Перша сторінка починається з 0, друга з size, третя з 2 * size."
+    - "start = (number - 1) * size, далі return items[start:start + size]"
+  solution: |
+    def page(items, number, size):
+        start = (number - 1) * size
+        return items[start:start + size]
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    names = ["zoe", "ann", "bob"]
+    first = names.sort()[0]
+    print(first)
+    ```
+  options: ["ann", "zoe", "None", "TypeError"]
+  answer: 3
+  explain: |
+    `names.sort()` сортує список на місці й повертає `None`, а `None[0]` падає з
+    `TypeError: 'NoneType' object is not subscriptable`. Варіант `ann` був би правильним для JS, де `sort()`
+    повертає той самий масив, або для `sorted(names)[0]`. `zoe` це перший елемент до сортування,
+    але до індексу справа не доходить. `None` надрукувалося б для `print(names.sort())`, а тут від
+    `None` ще беруть індекс.
+
+- id: q2
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    fields = ["name", "email"]
+    backup = fields
+    snapshot = fields[:]
+    fields.append("phone")
+    print(len(backup), len(snapshot))
+    ```
+  options: ["2 2", "3 3", "3 2", "2 3"]
+  answer: 2
+  explain: |
+    `backup = fields` не копіює, а дає тому самому списку друге ім'я, тому `append` видно через
+    `backup`: його довжина 3. `snapshot = fields[:]` це новий список, зроблений до `append`, і він лишається
+    з двома елементами. `2 2` відповідає уявленню, що присвоєння копіює; `3 3` уявленню, що зріз теж
+    лише посилання; `2 3` переплутує, хто з них копія.
+
+- id: t3
+  type: code
+  title: "Перемістити поле на початок"
+  prompt: |
+    Напишіть `move_to_front(items, value)`, яка повертає **новий** список, де `value` стоїть першим,
+    а решта елементів у старому порядку. Якщо `value` у списку немає, поверніть копію без змін.
+    Вхідний список змінюватись не повинен.
+
+    ```python
+    fields = ["name", "email", "phone"]
+    move_to_front(fields, "phone")   # ['phone', 'name', 'email']
+    fields                           # ['name', 'email', 'phone']
+    ```
+  starter: |
+    def move_to_front(items, value):
+        ...
+  harness: |
+    fields = ["name", "email", "phone"]
+    print(move_to_front(fields, "phone"))
+    print(fields)
+    print(move_to_front(fields, "name"))
+    print(move_to_front(fields, "age"))
+    print(move_to_front(fields, "age") is fields)
+  expected: |
+    ['phone', 'name', 'email']
+    ['name', 'email', 'phone']
+    ['name', 'email', 'phone']
+    ['name', 'email', 'phone']
+    False
+  hints:
+    - "Спершу зробіть копію, і далі працюйте лише з нею. Методи remove та insert змінюють список на місці."
+    - "Перед remove перевірте, що значення є в списку, інакше буде ValueError."
+    - "result = items[:]; якщо value in result: result.remove(value) і result.insert(0, value); return result"
+  solution: |
+    def move_to_front(items, value):
+        result = items[:]
+        if value in result:
+            result.remove(value)
+            result.insert(0, value)
+        return result
+  requires: []
+  runtime: browser
+
+- id: t4
+  type: code
+  title: "Таблиця лідерів"
+  prompt: |
+    Напишіть `leaderboard(scores, n)`. Від'ємні значення в `scores` це помилкові записи, їх відкиньте.
+    Решту відсортуйте за спаданням, візьміть перші `n` і поверніть список рядків виду `"<місце>. <бал>"`,
+    місця з 1. Вхідний список змінюватись не повинен.
+
+    ```python
+    leaderboard([70, -1, 95, 88, -20, 60], 3)   # ['1. 95', '2. 88', '3. 70']
+    leaderboard([-5, 10], 3)                    # ['1. 10']
+    leaderboard([], 2)                          # []
+    ```
+  starter: |
+    def leaderboard(scores, n):
+        ...
+  harness: |
+    scores = [70, -1, 95, 88, -20, 60]
+    print(leaderboard(scores, 3))
+    print(scores)
+    print(leaderboard(scores, 10))
+    print(leaderboard([-5, 10], 3))
+    print(leaderboard([], 2))
+  expected: |
+    ['1. 95', '2. 88', '3. 70']
+    [70, -1, 95, 88, -20, 60]
+    ['1. 95', '2. 88', '3. 70', '4. 60']
+    ['1. 10']
+    []
+  hints:
+    - "Три кроки: відфільтрувати, відсортувати новим списком, обрізати зрізом. Потім пронумерувати."
+    - "Фільтр це comprehension з if, сортування без зміни входу це sorted(..., reverse=True), перші n це [:n]."
+    - "top = sorted([s for s in scores if s >= 0], reverse=True)[:n], далі for i, score in enumerate(top): result.append(f\"{i + 1}. {score}\")"
+  solution: |
+    def leaderboard(scores, n):
+        valid = [s for s in scores if s >= 0]
+        top = sorted(valid, reverse=True)[:n]
+        result = []
+        for i, score in enumerate(top):
+            result.append(f"{i + 1}. {score}")
+        return result
+  requires: []
+  runtime: browser

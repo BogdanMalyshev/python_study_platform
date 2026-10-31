@@ -1,0 +1,234 @@
+- id: t1
+  type: code
+  title: "Довжини полів"
+  prompt: |
+    У стартовому коді є список назв полів. Обійдіть його циклом `for` і для кожного поля надрукуйте
+    рядок `<назва>: <довжина>`.
+
+    ```text
+    email: 5
+    phone: 5
+    birth_date: 10
+    ```
+  starter: |
+    fields = ["email", "phone", "birth_date"]
+    # ваш цикл тут
+  harness: ""
+  expected: |
+    email: 5
+    phone: 5
+    birth_date: 10
+  hints:
+    - "Один `for` по `fields`, усередині один `print`."
+    - "Довжину дає `len(field)`, підставити її зручно через f-рядок."
+    - "for field in fields:\n    print(f\"{field}: {len(field)}\")"
+  solution: |
+    fields = ["email", "phone", "birth_date"]
+    for field in fields:
+        print(f"{field}: {len(field)}")
+  requires: []
+  runtime: browser
+
+- id: t2
+  type: code
+  title: "Зворотний відлік"
+  prompt: |
+    Надрукуйте зворотний відлік від `start` вниз з кроком `step`, кожне число окремим рядком,
+    до 2 включно, а після нього рядок `Старт`. Нуль друкувати не треба. Використайте `range`
+    з від'ємним кроком; числа вручну не виписуйте.
+
+    ```text
+    10
+    8
+    6
+    4
+    2
+    Старт
+    ```
+  starter: |
+    start = 10
+    step = 2
+    # ваш код тут
+  harness: ""
+  expected: |
+    10
+    8
+    6
+    4
+    2
+    Старт
+  hints:
+    - "Третій аргумент `range` це крок; щоб рахувати вниз, він має бути від'ємним: `-step`."
+    - "Межа `stop` не входить у результат. Яка межа зупинить відлік на 2, але не надрукує 0?"
+    - "for n in range(start, 0, -step):\n    print(n)\nprint(\"Старт\")"
+  solution: |
+    start = 10
+    step = 2
+    for n in range(start, 0, -step):
+        print(n)
+    print("Старт")
+  requires: []
+  runtime: browser
+
+- id: t3
+  type: code
+  title: "Нумеровані підписи"
+  prompt: |
+    Заповніть два акумулятори зі стартового коду:
+
+    - `labels` список рядків виду `"1. Оля"`, нумерація з одиниці;
+    - `total_chars` сума довжин усіх імен.
+
+    Номер не рахуйте вручну, візьміть його з `enumerate`. Перевірка надрукує обидві змінні:
+
+    ```text
+    ['1. Оля', '2. Тарас', '3. Ірина']
+    13
+    ```
+  starter: |
+    names = ["Оля", "Тарас", "Ірина"]
+    labels = []
+    total_chars = 0
+    # ваш цикл тут
+  harness: |
+    print(labels)
+    print(total_chars)
+  expected: |
+    ['1. Оля', '2. Тарас', '3. Ірина']
+    13
+  hints:
+    - "Обидва акумулятори оновлюються в одному циклі: `append` для списку, `+=` для числа."
+    - "`enumerate(names, start=1)` віддає пари, зліва від `in` потрібні два імена: `for n, name in ...`."
+    - "for n, name in enumerate(names, start=1):\n    labels.append(f\"{n}. {name}\")\n    total_chars += len(name)"
+  solution: |
+    names = ["Оля", "Тарас", "Ірина"]
+    labels = []
+    total_chars = 0
+    for n, name in enumerate(names, start=1):
+        labels.append(f"{n}. {name}")
+        total_chars += len(name)
+  requires: []
+  runtime: browser
+
+- id: t4
+  type: code
+  title: "Кроки Коллатца"
+  prompt: |
+    Візьміть число `n` і повторюйте, поки воно не стане `1`: парне ділиться навпіл (`n // 2`),
+    непарне перетворюється на `3 * n + 1`. Порахуйте кроки в `steps` і додавайте кожне нове значення
+    `n` у список `path` (стартове значення там уже є).
+
+    Скільки буде кроків, наперед невідомо, тому тут потрібен `while`. Не забудьте змінювати `n`
+    у тілі циклу, інакше він стане нескінченним. Перевірка надрукує `steps` і `path`:
+
+    ```text
+    8
+    [6, 3, 10, 5, 16, 8, 4, 2, 1]
+    ```
+  starter: |
+    n = 6
+    steps = 0
+    path = [n]
+    # ваш цикл тут
+  harness: |
+    print(steps)
+    print(path)
+  expected: |
+    8
+    [6, 3, 10, 5, 16, 8, 4, 2, 1]
+  hints:
+    - "Умова циклу: продовжувати, поки `n` не дорівнює 1. Парність перевіряє `n % 2 == 0`."
+    - "У тілі три дії: змінити `n` через `if/else`, збільшити `steps`, додати нове `n` у `path`."
+    - "while n != 1:\n    if n % 2 == 0:\n        n = n // 2\n    else:\n        n = 3 * n + 1\n    steps += 1\n    path.append(n)"
+  solution: |
+    n = 6
+    steps = 0
+    path = [n]
+    while n != 1:
+        if n % 2 == 0:
+            n = n // 2
+        else:
+            n = 3 * n + 1
+        steps += 1
+        path.append(n)
+  requires: []
+  runtime: browser
+
+- id: t5
+  type: code
+  title: "Обробка оцінок"
+  prompt: |
+    Список `scores` прийшов з форми. Обійдіть його одним циклом `for` за правилами:
+
+    1. `-1` це маркер кінця: на ньому цикл зупиняється, усе після нього ігнорується.
+    2. Значення поза діапазоном 0–100 некоректні: додайте їх у `invalid` і переходьте до наступного.
+    3. Кожне коректне значення додайте до `total` і збільште `count`; якщо воно не менше 60, додайте його в `passed`.
+
+    Після циклу запишіть у `average` середнє коректних значень (`total / count`).
+    Порядок перевірок важливий: `-1` теж поза діапазоном 0–100. Перевірка надрукує:
+
+    ```text
+    6 377
+    [72, 95, 88, 64]
+    [130, -5]
+    62.8
+    ```
+  starter: |
+    scores = [72, 95, 130, 58, -5, 88, 0, 64, -1, 99, 70]
+    total = 0
+    count = 0
+    passed = []
+    invalid = []
+    # ваш цикл тут
+  harness: |
+    print(count, total)
+    print(passed)
+    print(invalid)
+    print(f"{average:.1f}")
+  expected: |
+    6 377
+    [72, 95, 88, 64]
+    [130, -5]
+    62.8
+  hints:
+    - "Маркер `-1` перевіряйте першим і виходьте через `break`; некоректні значення пропускайте через `continue`."
+    - "Діапазон перевіряється ланцюжковим порівнянням: `if not 0 <= score <= 100:`."
+    - "for score in scores:\n    if score == -1:\n        break\n    if not 0 <= score <= 100:\n        invalid.append(score)\n        continue\n    total += score\n    count += 1\n    if score >= 60:\n        passed.append(score)\naverage = total / count"
+  solution: |
+    scores = [72, 95, 130, 58, -5, 88, 0, 64, -1, 99, 70]
+    total = 0
+    count = 0
+    passed = []
+    invalid = []
+    for score in scores:
+        if score == -1:
+            break
+        if not 0 <= score <= 100:
+            invalid.append(score)
+            continue
+        total += score
+        count += 1
+        if score >= 60:
+            passed.append(score)
+    average = total / count
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    total = 0
+    for i in range(1, 4):
+        total += i
+    print(i, total)
+    ```
+  options: ["3 6", "4 6", "NameError: name 'i' is not defined", "4 10"]
+  answer: 0
+  explain: |
+    `range(1, 4)` видає 1, 2, 3, тож `total` дорівнює 6. Цикл не створює scope, тому `i` доступна
+    після нього й тримає останнє видане значення, `3`. `NameError` це інтуїція з `let` у JS, де змінна
+    циклу живе лише всередині. `4` це інтуїція з `var` у JS: там лічильник збільшується ще раз
+    перед невдалою перевіркою умови, а `range` нічого не перевіряє, він просто віддає числа до межі
+    й зупиняється. `4 10` вийшло б, якби межа `4` входила в `range`, але `stop` не входить ніколи.

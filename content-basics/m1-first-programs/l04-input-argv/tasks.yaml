@@ -1,0 +1,137 @@
+- id: t1
+  type: code
+  title: "Рядки з input у числа"
+  prompt: |
+    Змінні `raw_year` і `raw_height` вдають те, що повернув би `input()`, тобто це рядки.
+    Створіть змінну `year` типу `int` і змінну `height` типу `float`, а потім надрукуйте два рядки:
+
+    ```text
+    Born 1990, age in 2026: 36
+    Height: 182 cm
+    ```
+
+    Вік рахуйте як `2026 - year`, зріст у сантиметрах виведіть f-рядком з форматом `:.0f`.
+  starter: |
+    raw_year = "1990"    # ніби input("Year of birth: ")
+    raw_height = "1.82"  # ніби input("Height, m: ")
+
+    # перетворіть рядки на числа і надрукуйте два рядки
+  harness: |
+    print(type(year).__name__, type(height).__name__)
+  expected: |
+    Born 1990, age in 2026: 36
+    Height: 182 cm
+    int float
+  hints:
+    - "Рядок не можна відняти від числа: спершу перетворіть кожен рядок функцією потрібного типу."
+    - "`year = int(raw_year)` і `height = float(raw_height)`. Сантиметри це `height * 100`."
+    - "`print(f\"Height: {height * 100:.0f} cm\")`: формат `:.0f` прибирає дробову частину з округленням."
+  solution: |
+    raw_year = "1990"    # ніби input("Year of birth: ")
+    raw_height = "1.82"  # ніби input("Height, m: ")
+
+    year = int(raw_year)
+    height = float(raw_height)
+    print(f"Born {year}, age in 2026: {2026 - year}")
+    print(f"Height: {height * 100:.0f} cm")
+  requires: []
+  runtime: browser
+
+- id: t2
+  type: code
+  title: "Розпакувати argv і порахувати"
+  prompt: |
+    Список `argv` вдає `sys.argv` для запуску `python order.py coffee 3`, а `raw_price` вдає відповідь на `input("Price: ")`.
+
+    1. Розпакуйте `argv` одним рядком у змінні `script`, `item`, `qty`.
+    2. Перетворіть `qty` на `int` так, щоб у змінній `qty` лежало число, а ціну на `float`.
+    3. Надрукуйте рядок, вартість з двома знаками після коми:
+
+    ```text
+    3 x coffee = 7.50
+    ```
+  starter: |
+    argv = ["order.py", "coffee", "3"]  # ніби sys.argv
+    raw_price = "2.5"                   # ніби input("Price: ")
+
+  harness: |
+    print(script, item, qty + 1)
+  expected: |
+    3 x coffee = 7.50
+    order.py coffee 4
+  hints:
+    - "Зліва від `=` три імені через кому, праворуч сам список: стільки імен, скільки елементів."
+    - "`script, item, qty = argv`, потім `qty = int(qty)` і `price = float(raw_price)`."
+    - "`print(f\"{qty} x {item} = {qty * price:.2f}\")`"
+  solution: |
+    argv = ["order.py", "coffee", "3"]  # ніби sys.argv
+    raw_price = "2.5"                   # ніби input("Price: ")
+
+    script, item, qty = argv
+    qty = int(qty)
+    price = float(raw_price)
+    print(f"{qty} x {item} = {qty * price:.2f}")
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Скрипт `sum.py`:
+    ```python
+    import sys
+
+    script, a, b = sys.argv
+    print(int(a) + b)
+    ```
+    Що станеться при запуску `python sum.py 10 20`?
+  options:
+    - "Надрукує `30`"
+    - "Надрукує `1020`"
+    - "`TypeError: unsupported operand type(s) for +: 'int' and 'str'`"
+    - "`ValueError: not enough values to unpack`"
+  answer: 2
+  explain: |
+    `sys.argv` тут `['sum.py', '10', '20']`: три елементи, тож розпакування в `script, a, b` проходить і
+    `ValueError` не буде (`argv[0]` це ім'я скрипта, воно й заповнює третє місце). Далі `int(a)` дає число `10`,
+    а `b` лишається рядком `'20'`. JS у такому випадку мовчки склеїв би `10 + "20"` у `"1020"`, а Python не
+    перетворює типи сам і падає з `TypeError`. `30` вийде, лише якщо перетворити обидва: `int(a) + int(b)`.
+
+- id: p1
+  type: project
+  title: "ask.py: ім'я з аргументу, вік з input"
+  prompt: |
+    Створіть у корені курсу файл `practice-basics/m1-l04/ask.py`. Скрипт:
+
+    - бере ім'я з командного рядка розпакуванням `script, name = sys.argv`;
+    - питає вік через `input("Age: ")` і перетворює відповідь на `int`;
+    - друкує рядок у форматі `Ada, in 10 years you will be 17` (ім'я з аргументу, вік плюс 10).
+
+    Спершу запустіть з кореня курсу руками: `.venv/bin/python practice-basics/m1-l04/ask.py Ada` і введіть `7`.
+    Перевірка двічі подає вік через пайп, тому ваш рядок стоїть на одному рядку з підказкою `Age: `,
+    і `grep -F` шукає його всередині цього рядка.
+  checklist:
+    - "`ask.py Ada` з вводом `7` друкує `Ada, in 10 years you will be 17`"
+    - "Запуск без імені падає з `ValueError: not enough values to unpack`"
+    - "Ввід `abc` замість віку падає з `ValueError: invalid literal for int()`"
+  verify: "printf '7\\n' | .venv/bin/python practice-basics/m1-l04/ask.py Ada | grep -F 'Ada, in 10 years you will be 17' && printf '30\\n' | .venv/bin/python practice-basics/m1-l04/ask.py Bob | grep -F 'Bob, in 10 years you will be 40'"
+
+- id: p2
+  type: project
+  title: "tip.py: рахунок з аргументів, кількість людей з input"
+  prompt: |
+    Створіть `practice-basics/m1-l04/tip.py`, який запускається як `tip.py BILL PERCENT`, наприклад
+    `.venv/bin/python practice-basics/m1-l04/tip.py 1200 15`. Скрипт:
+
+    - розпаковує `sys.argv` у `script, bill, percent` і перетворює `bill` і `percent` на `float`;
+    - питає кількість людей через `input("People: ")` і перетворює її на `int`;
+    - рахує суму з чайовими (`bill + bill * percent / 100`) і частку кожного;
+    - друкує два рядки з двома знаками після коми: `Total: 1380.00` і `Each pays: 460.00` (для `1200 15` і 3 людей).
+
+    Перевірка подає кількість людей через пайп і шукає рядок `Each pays: ...` повністю (`grep -x`): він другий,
+    тому до підказки `People: ` не прилипає.
+  checklist:
+    - "`tip.py 1200 15` з вводом `3` друкує `Total: 1380.00` і `Each pays: 460.00`"
+    - "`tip.py 99.9 10` з вводом `4` друкує `Each pays: 27.47`"
+    - "Запуск з одним аргументом падає з `ValueError: not enough values to unpack`"
+  verify: "printf '3\\n' | .venv/bin/python practice-basics/m1-l04/tip.py 1200 15 | grep -x 'Each pays: 460.00' && printf '4\\n' | .venv/bin/python practice-basics/m1-l04/tip.py 99.9 10 | grep -x 'Each pays: 27.47'"

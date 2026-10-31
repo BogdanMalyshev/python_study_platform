@@ -1,17 +1,33 @@
-// Course platform: renders dist/course.json, task widgets, progress in localStorage.
+// Course platform: course switcher (dist/courses.json), renders dist/<course>/course.json,
+// task widgets, per-course progress in localStorage.
 'use strict';
 
 // ---------------------------------------------------------------------------
-// State
+// State (one progress object per course: localStorage["pycourse.v1.<course id>"])
 // ---------------------------------------------------------------------------
-const LS_KEY = 'pycourse.v1';
+const LS_PREFIX = 'pycourse.v1';
+const LEGACY_KEY = 'pycourse.v1';           // single-course progress before the registry
+const LAST_COURSE_KEY = 'pycourse.course';  // last opened course, used when the hash has no course
+const LEGACY_COURSE = 'senior';             // hash without a course prefix and old export files
+const lsKey = (cid) => `${LS_PREFIX}.${cid}`;
+let COURSE_ID = null;
 const state = { passed: {}, drafts: {}, checklists: {}, current: null, collapsed: {} };
 
 function loadState() {
+  applyState({});
   try {
-    const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    const s = JSON.parse(localStorage.getItem(lsKey(COURSE_ID)) || 'null');
     if (s && typeof s === 'object') applyState(s);
   } catch (e) { /* storage unavailable: keep in-memory state */ }
+}
+// Copy the pre-registry progress to the senior course once; the old key stays untouched.
+function migrateLegacyProgress() {
+  try {
+    const old = localStorage.getItem(LEGACY_KEY);
+    if (old != null && localStorage.getItem(lsKey(LEGACY_COURSE)) == null) {
+      localStorage.setItem(lsKey(LEGACY_COURSE), old);
+    }
+  } catch (e) { /* ignore */ }
 }
 function applyState(s) {
   for (const k of ['passed', 'drafts', 'checklists', 'collapsed']) {
@@ -22,7 +38,9 @@ function applyState(s) {
 let saveTimer = null;
 function save(now) {
   clearTimeout(saveTimer);
-  const write = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } };
+  if (!COURSE_ID) return;
+  const key = lsKey(COURSE_ID);
+  const write = () => { try { localStorage.setItem(key, JSON.stringify(state)); } catch (e) { /* ignore */ } };
   if (now) write(); else saveTimer = setTimeout(write, 250);
 }
 window.addEventListener('beforeunload', () => save(true));
@@ -30,12 +48,14 @@ window.addEventListener('beforeunload', () => save(true));
 // ---------------------------------------------------------------------------
 // Course model
 // ---------------------------------------------------------------------------
+let REGISTRY = null;    // dist/courses.json
 let COURSE = null;
 let LESSONS = [];       // all lessons in order (written and planned)
 let WRITTEN = [];       // written lessons only
 const byId = new Map();
 
 const taskKey = (lesson, task) => `${lesson.id}/${task.id}`;
+const lessonHref = (lid, tid) => `#${COURSE_ID}/${lid}${tid ? `/${tid}` : ''}`;
 const passedCount = (lesson) => lesson.tasks.filter((t) => state.passed[taskKey(lesson, t)]).length;
 function lessonStatus(lesson) {
   if (!lesson.written) return 'planned';
@@ -698,7 +718,7 @@ function renderLeft() {
         }
         const st = lessonStatus(l);
         const label = { done: 'виконано', part: 'частково', none: 'не почато' }[st];
-        return `<a class="lesson-btn ${l.id === state.current ? 'active' : ''}" href="#${esc(l.id)}" data-lesson="${esc(l.id)}" ${l.id === state.current ? 'aria-current="page"' : ''}><span class="dot ${st}" title="${label}" aria-label="${label}"></span><span class="n">${lessonNumber(l)}</span><span class="lt">${esc(l.title)}</span></a>`;
+        return `<a class="lesson-btn ${l.id === state.current ? 'active' : ''}" href="${esc(lessonHref(l.id))}" data-lesson="${esc(l.id)}" ${l.id === state.current ? 'aria-current="page"' : ''}><span class="dot ${st}" title="${label}" aria-label="${label}"></span><span class="n">${lessonNumber(l)}</span><span class="lt">${esc(l.title)}</span></a>`;
       }).join('')}</div>
     </div>`;
   }).join('');
@@ -741,8 +761,8 @@ function renderLesson(lesson) {
     <p class="lesson-meta">${esc(meta.join(' · '))}</p>
     <div class="lesson-body">${html}</div>
     <nav class="lesson-footer" aria-label="Сусідні уроки">
-      ${prev ? `<a class="btn" href="#${esc(prev.id)}">← ${esc(prev.title)}</a>` : '<span></span>'}
-      ${next ? `<a class="btn primary" href="#${esc(next.id)}">Наступний урок: ${esc(next.title)} →</a>` : ''}
+      ${prev ? `<a class="btn" href="${esc(lessonHref(prev.id))}">← ${esc(prev.title)}</a>` : '<span></span>'}
+      ${next ? `<a class="btn primary" href="${esc(lessonHref(next.id))}">Наступний урок: ${esc(next.title)} →</a>` : ''}
     </nav>`;
   const tasks = new Map(lesson.tasks.map((t) => [t.id, t]));
   el.querySelectorAll('[data-task-slot]').forEach((slot) => {
@@ -773,7 +793,7 @@ function sectionsOf() {
   return out;
 }
 function renderRight(lesson) {
-  const el = $('#right');
+  const el = $('#rightToc');
   const secs = sectionsOf();
   const total = lesson.tasks.length, p = passedCount(lesson);
   const { prev, next } = neighbours(lesson);
@@ -785,21 +805,22 @@ function renderRight(lesson) {
         mark = done === s.keys.length ? `<span class="m ok" title="Завдання розділу виконано">✓</span>`
           : `<span class="m" title="Виконано завдань у розділі">${done}/${s.keys.length}</span>`;
       }
-      return `<li><a href="#${esc(lesson.id)}" data-sec="${esc(s.h.id)}"><span class="tt">${esc(s.h.textContent)}</span>${mark}</a></li>`;
+      return `<li><a href="${esc(lessonHref(lesson.id))}" data-sec="${esc(s.h.id)}"><span class="tt">${esc(s.h.textContent)}</span>${mark}</a></li>`;
     }).join('')}</ul>
     <div class="lesson-stats">Завдань у цьому уроці<b>${p} / ${total}</b>${total && p === total ? '<span class="done">Урок пройдено</span>' : ''}</div>
     <div class="navbtns">
-      ${prev ? `<a class="btn" href="#${esc(prev.id)}"><small>Попередній урок</small>${esc(prev.title)}</a>` : ''}
-      ${next ? `<a class="btn primary" href="#${esc(next.id)}"><small>Наступний урок</small>${esc(next.title)}</a>` : ''}
+      ${prev ? `<a class="btn" href="${esc(lessonHref(prev.id))}"><small>Попередній урок</small>${esc(prev.title)}</a>` : ''}
+      ${next ? `<a class="btn primary" href="${esc(lessonHref(next.id))}"><small>Наступний урок</small>${esc(next.title)}</a>` : ''}
     </div>`;
   updateSpy();
 }
-$('#right').addEventListener('click', (e) => {
+$('#rightToc').addEventListener('click', (e) => {
   const a = e.target.closest('a[data-sec]');
   if (!a) return;
   e.preventDefault();
   const target = document.getElementById(a.dataset.sec);
   if (target) target.scrollIntoView({ block: 'start' });
+  closeRightDrawer();
 });
 
 let spyRaf = 0;
@@ -840,10 +861,25 @@ function refreshProgress() {
 // ---------------------------------------------------------------------------
 // Routing
 // ---------------------------------------------------------------------------
+function courseEntry(cid) {
+  return REGISTRY.courses.find((c) => c.id === cid) || null;
+}
+function defaultCourseId() {
+  let last = null;
+  try { last = localStorage.getItem(LAST_COURSE_KEY); } catch (e) { /* ignore */ }
+  if (last && courseEntry(last)) return last;
+  return courseEntry(REGISTRY.default) ? REGISTRY.default : REGISTRY.courses[0].id;
+}
+// "#<course>/<lesson>[/<task>]"; a legacy "#<lesson>[/<task>]" belongs to the senior course;
+// an empty hash opens the last chosen course.
 function parseHash() {
   const raw = decodeURIComponent(location.hash.replace(/^#/, ''));
-  const [lid, tid] = raw.split('/');
-  return { lid, tid };
+  const parts = raw ? raw.split('/') : [];
+  if (parts.length && courseEntry(parts[0])) return { cid: parts[0], lid: parts[1] || '', tid: parts[2] || '' };
+  if (parts.length && parts[0]) {
+    return { cid: courseEntry(LEGACY_COURSE) ? LEGACY_COURSE : defaultCourseId(), lid: parts[0], tid: parts[1] || '' };
+  }
+  return { cid: defaultCourseId(), lid: '', tid: '' };
 }
 function scrollToTask(tid) {
   const el = document.getElementById(`task-${tid}`);
@@ -854,15 +890,105 @@ function scrollToTask(tid) {
     setTimeout(() => el.classList.remove('flash'), 1600);
   });
 }
-function route() {
-  const { lid, tid } = parseHash();
+
+// A native <select> is as wide as its longest option; size it to the chosen title instead.
+function fitCourseSelect() {
+  const sel = $('#courseSelect');
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt) return;
+  const probe = document.createElement('span');
+  probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${getComputedStyle(sel).font}`;
+  probe.textContent = opt.textContent;
+  document.body.appendChild(probe);
+  sel.style.width = `${Math.ceil(probe.getBoundingClientRect().width) + 40}px`;
+  probe.remove();
+}
+if (document.fonts) document.fonts.ready.then(fitCourseSelect);
+
+function syncCourseUI() {
+  const entry = courseEntry(COURSE_ID);
+  const sel = $('#courseSelect');
+  sel.value = COURSE_ID;
+  fitCourseSelect();
+  sel.title = entry && entry.subtitle ? `${entry.title}. ${entry.subtitle}` : (entry ? entry.title : '');
+  $('#brand').setAttribute('href', `#${COURSE_ID}`);
+  $('#exportBtn').title = `Зберегти прогрес курсу у файл pycourse-${COURSE_ID}-progress.json`;
+}
+
+// Switches the active course: flushes the old progress, loads the new one and its course.json.
+async function loadCourse(cid) {
+  if (COURSE_ID) save(true);
+  COURSE_ID = cid;
+  try { localStorage.setItem(LAST_COURSE_KEY, cid); } catch (e) { /* ignore */ }
+  loadState();
+  COURSE = null; LESSONS = []; WRITTEN = []; byId.clear();
+  renderedLessonId = null;
+  widgetUpdaters.clear();
+  const entry = courseEntry(cid);
+  syncCourseUI();
+  document.title = entry.title;
+  $('#left').innerHTML = '';
+  $('#rightToc').innerHTML = '';
+  chatSetLesson(null);
+  $('#lesson').innerHTML = '<p class="loading">Завантажую курс…</p>';
+  refreshHeader();
+  let resp;
+  try { resp = await fetch(`dist/${encodeURIComponent(cid)}/course.json`, { cache: 'no-store' }); } catch (e) { resp = null; }
+  if (COURSE_ID !== cid) return false; // switched again while loading
+  if (!resp || !resp.ok) {
+    const text = resp && resp.status === 500 ? await resp.text() : (entry.error || '');
+    if (COURSE_ID !== cid) return false;
+    showFatal(`Курс "${entry.title}" не зібрано`, `<p>Не вдалося завантажити <code>dist/${esc(cid)}/course.json</code>. Зберіть курси:</p><pre>.venv/bin/python platform/build.py</pre>${text ? `<p>Помилка збірки:</p><pre>${esc(text)}</pre>` : ''}`);
+    return false;
+  }
+  const course = await resp.json();
+  if (COURSE_ID !== cid) return false;
+  COURSE = course;
+  LESSONS = COURSE.modules.flatMap((m) => m.lessons);
+  WRITTEN = LESSONS.filter((l) => l.written);
+  LESSONS.forEach((l) => byId.set(l.id, l));
+  refreshHeader();
+  return true;
+}
+let loading = null; // { cid, promise } of the course.json fetch in flight
+function ensureCourse(cid) {
+  if (COURSE && COURSE_ID === cid) return Promise.resolve(true);
+  if (loading && loading.cid === cid) return loading.promise;
+  const promise = loadCourse(cid);
+  loading = { cid, promise };
+  promise.finally(() => { if (loading && loading.promise === promise) loading = null; });
+  return promise;
+}
+
+function renderEmptyCourse() {
+  const entry = courseEntry(COURSE_ID);
+  renderedLessonId = null;
+  widgetUpdaters.clear();
+  $('#lesson').innerHTML = `<div class="error-screen"><h1>${esc(COURSE.title)}</h1>${entry && entry.subtitle ? `<p class="lead">${esc(entry.subtitle)}</p>` : ''}<p>У курсі ще немає написаних уроків: план модулів зліва, уроки з'являться тут, щойно їх буде додано.</p></div>`;
+  $('#rightToc').innerHTML = '';
+  chatSetLesson(null);
+  renderLeft();
+  document.title = COURSE.title;
+}
+
+let routeSeq = 0;
+async function route() {
+  const seq = ++routeSeq;
+  const { cid, lid, tid } = parseHash();
+  const ok = await ensureCourse(cid);
+  if (seq !== routeSeq || !ok) return;
   let lesson = byId.get(lid);
   if (!lesson || !lesson.written) {
     lesson = byId.get(state.current);
     if (!lesson || !lesson.written) lesson = WRITTEN[0];
-    if (!lesson) { $('#lesson').innerHTML = '<p class="error-screen">У курсі ще немає написаних уроків.</p>'; return; }
-    history.replaceState(null, '', `#${lesson.id}`);
+    if (!lesson) {
+      if (location.hash !== `#${COURSE_ID}`) history.replaceState(null, '', `#${COURSE_ID}`);
+      renderEmptyCourse();
+      return;
+    }
   }
+  const canonical = lessonHref(lesson.id, lesson.id === lid ? tid : '');
+  if (location.hash !== canonical) history.replaceState(null, '', canonical);
   if (lesson.id !== renderedLessonId) {
     state.current = lesson.id;
     if (state.collapsed[lesson.module]) delete state.collapsed[lesson.module];
@@ -870,13 +996,12 @@ function route() {
     renderLesson(lesson);
     renderLeft();
     renderRight(lesson);
+    chatSetLesson(lesson);
     const active = $('#left .lesson-btn.active');
     if (active) active.scrollIntoView({ block: 'nearest' });
   }
-  if (tid) scrollToTask(tid);
+  if (tid && lesson.id === lid) scrollToTask(tid);
 }
-window.addEventListener('hashchange', route);
-
 // ---------------------------------------------------------------------------
 // Drawer (narrow screens)
 // ---------------------------------------------------------------------------
@@ -884,7 +1009,28 @@ function closeDrawer() {
   $('#left').classList.remove('open');
   $('#overlay').classList.remove('show');
   $('#menuBtn').setAttribute('aria-expanded', 'false');
+  closeRightDrawer();
 }
+// Below 1100px the right column is hidden; the header "Чат" button opens it as a drawer.
+function openRightDrawer(tab) {
+  if (tab) setRightTab(tab);
+  $('#right').classList.add('open');
+  $('#overlay').classList.add('show-right');
+  $('#chatBtn').setAttribute('aria-expanded', 'true');
+}
+function closeRightDrawer() {
+  if (!$('#right').classList.contains('open')) return;
+  $('#right').classList.remove('open');
+  $('#overlay').classList.remove('show-right');
+  $('#chatBtn').setAttribute('aria-expanded', 'false');
+}
+const rightIsDrawer = () => getComputedStyle($('#chatBtn')).display !== 'none';
+$('#chatBtn').addEventListener('click', () => {
+  if ($('#right').classList.contains('open')) { closeRightDrawer(); return; }
+  openRightDrawer('chat');
+  $('#chatInput').focus();
+});
+$('#rightClose').addEventListener('click', closeRightDrawer);
 $('#menuBtn').addEventListener('click', () => {
   const open = !$('#left').classList.contains('open');
   $('#left').classList.toggle('open', open);
@@ -892,7 +1038,282 @@ $('#menuBtn').addEventListener('click', () => {
   $('#menuBtn').setAttribute('aria-expanded', String(open));
 });
 $('#overlay').addEventListener('click', closeDrawer);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); hideAskBtn(); } });
+
+// ---------------------------------------------------------------------------
+// Right column tabs: "Зміст" | "Чат"
+// ---------------------------------------------------------------------------
+const RTAB_KEY = 'pycourse.rtab';
+function setRightTab(tab) {
+  const chat = tab === 'chat';
+  $('#rightToc').hidden = chat;
+  $('#chatPanel').hidden = !chat;
+  for (const b of document.querySelectorAll('[data-rtab]')) {
+    const on = b.dataset.rtab === tab;
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+  }
+  $('.shell').classList.toggle('chat-on', chat);
+  try { localStorage.setItem(RTAB_KEY, tab); } catch (e) { /* ignore */ }
+  if (chat) { chatCheckHealth(); chatRender(true); }
+  else updateSpy();
+}
+$('.rtabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rtab]');
+  if (b) setRightTab(b.dataset.rtab);
+});
+$('.rtabs').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const next = $('#chatPanel').hidden ? 'chat' : 'toc';
+  setRightTab(next);
+  $(`[data-rtab="${next}"]`).focus();
+});
+
+// ---------------------------------------------------------------------------
+// Lesson chat: POST /api/chat (serve.py runs `claude -p` with the lesson as context).
+// History + session id per lesson: localStorage["pycourse.chat.<course>.<lesson>"].
+// ---------------------------------------------------------------------------
+const CHAT_PREFIX = 'pycourse.chat';
+const CHAT_MAX = 8000;
+const chat = { course: null, lesson: null, title: '', health: null, healthChecked: false };
+const chatPending = new Map(); // storage key -> started at (ms)
+const chatKey = (course, lesson) => `${CHAT_PREFIX}.${course}.${lesson}`;
+const chatCurKey = () => (chat.course && chat.lesson ? chatKey(chat.course, chat.lesson) : null);
+
+// Separate marked instance: assistant replies must not touch lesson heading ids, and raw HTML is shown as text.
+const chatMd = window.marked && marked.Marked ? new marked.Marked({ gfm: true, breaks: false }) : null;
+if (chatMd) {
+  chatMd.use({
+    renderer: {
+      code(token) { return codeBlockHTML(token.text, token.lang); },
+      html(token) { return esc(token.text); },
+      link(token) {
+        const href = /^(https?:|mailto:|#)/i.test(token.href || '') ? token.href : '';
+        const text = this.parser.parseInline(token.tokens);
+        return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}</a>` : text;
+      },
+      image(token) { return esc(token.text || ''); },
+    },
+  });
+}
+function chatMarkdown(src) {
+  return chatMd ? chatMd.parse(String(src || '')) : `<p>${esc(src)}</p>`;
+}
+
+function chatLoad(key) {
+  try {
+    const d = JSON.parse(localStorage.getItem(key) || 'null');
+    if (d && typeof d === 'object' && Array.isArray(d.messages)) {
+      return { session_id: typeof d.session_id === 'string' ? d.session_id : null, messages: d.messages };
+    }
+  } catch (e) { /* ignore */ }
+  return { session_id: null, messages: [] };
+}
+function chatSave(key, data) {
+  try {
+    if (!data.messages.length && !data.session_id) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(data));
+  } catch (e) { /* storage full or unavailable: history stays in memory only */ }
+}
+
+function chatSetLesson(lesson) {
+  const prevKey = chatCurKey();
+  chat.course = lesson ? COURSE_ID : null;
+  chat.lesson = lesson ? lesson.id : null;
+  chat.title = lesson ? lesson.title : '';
+  if (chatCurKey() !== prevKey) chatError('');
+  chatRender(true);
+}
+
+function chatError(msg, isHTML) {
+  const el = $('#chatErr');
+  if (!msg) { el.hidden = true; el.innerHTML = ''; return; }
+  el.innerHTML = isHTML ? msg : esc(msg);
+  el.hidden = false;
+}
+
+const NO_CLAUDE_HTML = '<b>Чат недоступний: сервер не знайшов claude.</b> Встановіть Claude Code, увійдіть у свій акаунт командою <code>claude</code> у терміналі і перезапустіть <code>platform/serve.py</code>. Інший шлях до програми можна вказати в <code>PYCOURSE_CLAUDE_BIN</code>.';
+const NO_SERVER_HTML = '<b>Чат працює лише під <code>platform/serve.py</code>.</b> Зараз сторінку віддає інший сервер, і в нього немає <code>/api/chat</code>. Запустіть <code>.venv/bin/python platform/serve.py</code>.';
+
+async function chatCheckHealth() {
+  if (chat.healthChecked) return;
+  chat.healthChecked = true;
+  try {
+    const r = await fetch('api/chat/health', { cache: 'no-store' });
+    chat.health = r.ok ? await r.json() : { ok: false, noServer: true };
+  } catch (e) {
+    chat.health = { ok: false, noServer: true };
+  }
+  if (!chat.health.ok) chatError(chat.health.noServer ? NO_SERVER_HTML : NO_CLAUDE_HTML, true);
+  chatRenderHint();
+}
+
+function chatRenderHint() {
+  const key = chatCurKey();
+  const pending = key && chatPending.has(key);
+  $('#chatSend').disabled = !key || pending;
+  $('#chatInput').disabled = !key;
+  $('#chatNew').disabled = !key || pending;
+  const n = $('#chatInput').value.length;
+  $('#chatHint').textContent = n > CHAT_MAX - 1000 ? `${n} / ${CHAT_MAX}` : (chat.health && chat.health.ok ? `Claude · ${chat.health.model}` : '');
+}
+
+function chatRender(scrollToEnd) {
+  const log = $('#chatLog');
+  const key = chatCurKey();
+  $('#chatCtx').innerHTML = key
+    ? `<span class="lid">${esc(chat.lesson)}</span> ${esc(chat.title)}`
+    : '<span class="muted">Урок не відкрито</span>';
+  chatRenderHint();
+  if ($('#chatPanel').hidden) return;
+  if (!key) { log.innerHTML = '<div class="chat-empty">Відкрийте урок, щоб поставити запитання про нього.</div>'; return; }
+  const data = chatLoad(key);
+  let html = data.messages.map((m) => {
+    if (m.role === 'user') return `<div class="msg user"><div class="bubble">${esc(m.text)}</div></div>`;
+    if (m.role === 'note') return `<div class="msg note">${esc(m.text)}</div>`;
+    return `<div class="msg assistant"><div class="bubble md">${chatMarkdown(m.text)}</div></div>`;
+  }).join('');
+  if (!data.messages.length) {
+    html = `<div class="chat-empty"><p>Запитайте про урок <b>${esc(chat.title)}</b>. Відповідає Claude, якому передано текст уроку й умови завдань; на завдання він дає підказки, а не готові рішення (якщо не попросити: «здаюсь»).</p><p>Виділіть фрагмент уроку, щоб запитати саме про нього.</p></div>`;
+  }
+  if (chatPending.has(key)) {
+    html += '<div class="msg assistant"><div class="bubble pending"><span class="run-status">Claude думає…</span></div></div>';
+  }
+  const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  log.innerHTML = html;
+  if (scrollToEnd === 'reply') {
+    // A fresh answer: show its beginning rather than its end.
+    const last = log.lastElementChild;
+    log.scrollTop = last && last.offsetHeight > log.clientHeight ? last.offsetTop - 8 : log.scrollHeight;
+  } else if (scrollToEnd || atEnd) log.scrollTop = log.scrollHeight;
+}
+
+function chatAppend(key, msg, session_id) {
+  const data = chatLoad(key);
+  data.messages.push({ ...msg, ts: Date.now() });
+  if (session_id !== undefined) data.session_id = session_id;
+  chatSave(key, data);
+}
+
+async function chatSend() {
+  const key = chatCurKey();
+  const input = $('#chatInput');
+  const text = input.value.trim();
+  if (!key || !text || chatPending.has(key)) return;
+  if (text.length > CHAT_MAX) { chatError(`Повідомлення задовге: ${text.length} символів, максимум ${CHAT_MAX}.`); return; }
+  const course = chat.course, lesson = chat.lesson;
+  const data = chatLoad(key);
+  chatError('');
+  chatAppend(key, { role: 'user', text });
+  input.value = '';
+  chatAutosize();
+  chatPending.set(key, Date.now());
+  chatRender(true);
+  let res = null, body = null, err = null;
+  try {
+    res = await fetch('api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ course, lesson, message: text, session_id: data.session_id || undefined }),
+    });
+    try { body = await res.json(); } catch (e) { body = null; }
+  } catch (e) { err = e; }
+  chatPending.delete(key);
+  if (res && res.ok && body && typeof body.reply === 'string') {
+    if (body.new_session) {
+      chatAppend(key, { role: 'note', text: 'Попередньої сесії Claude вже немає, тому почато нову: попередні повідомлення вище модель не пам\'ятає.' });
+    }
+    chatAppend(key, { role: 'assistant', text: body.reply }, body.session_id || null);
+  } else {
+    // Take the unanswered message back out of the history and return it to the input.
+    const d = chatLoad(key);
+    const last = d.messages[d.messages.length - 1];
+    if (last && last.role === 'user' && last.text === text) { d.messages.pop(); chatSave(key, d); }
+    const here = chatCurKey() === key;
+    if (here && !input.value.trim()) { input.value = text; chatAutosize(); }
+    if (here) {
+      if (err || !res || [404, 405, 501].includes(res.status)) chatError(NO_SERVER_HTML, true);
+      else if (body && body.code === 'no_claude') chatError(NO_CLAUDE_HTML, true);
+      else chatError(`Помилка ${res.status}: ${(body && body.error) || res.statusText || 'невідома помилка'}`);
+    }
+  }
+  if (chatCurKey() === key) chatRender(res && res.ok ? 'reply' : true);
+  else chatRenderHint();
+}
+
+function chatAutosize() {
+  const ta = $('#chatInput');
+  ta.style.height = 'auto';
+  ta.style.height = `${Math.min(ta.scrollHeight + 2, 220)}px`;
+  chatRenderHint();
+}
+
+$('#chatForm').addEventListener('submit', (e) => { e.preventDefault(); chatSend(); });
+$('#chatInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+    e.preventDefault();
+    chatSend();
+  }
+});
+$('#chatInput').addEventListener('input', chatAutosize);
+$('#chatNew').addEventListener('click', () => {
+  const key = chatCurKey();
+  if (!key || chatPending.has(key)) return;
+  try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+  chatError(chat.health && !chat.health.ok ? (chat.health.noServer ? NO_SERVER_HTML : NO_CLAUDE_HTML) : '', true);
+  chatRender(true);
+  $('#chatInput').focus();
+});
+
+// "Запитати про це": quote the text selected in the lesson into the chat input.
+const askBtn = $('#askSel');
+function selectionInLesson() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const lessonEl = $('#lesson');
+  const range = sel.getRangeAt(0);
+  if (!lessonEl.contains(range.commonAncestorContainer)) return null;
+  const text = sel.toString().trim();
+  return text ? { text, rect: range.getBoundingClientRect() } : null;
+}
+function hideAskBtn() { askBtn.hidden = true; }
+function placeAskBtn() {
+  const s = chat.lesson ? selectionInLesson() : null;
+  if (!s) { hideAskBtn(); return; }
+  askBtn.hidden = false;
+  const w = askBtn.offsetWidth, hgt = askBtn.offsetHeight;
+  let top = s.rect.top - hgt - 8;
+  if (top < 60) top = s.rect.bottom + 8;
+  const left = Math.min(Math.max(8, s.rect.left + s.rect.width / 2 - w / 2), window.innerWidth - w - 8);
+  askBtn.style.top = `${Math.round(top)}px`;
+  askBtn.style.left = `${Math.round(left)}px`;
+}
+document.addEventListener('mouseup', (e) => { if (e.target !== askBtn) setTimeout(placeAskBtn, 0); });
+document.addEventListener('keyup', (e) => { if (e.shiftKey || e.key === 'Shift') placeAskBtn(); });
+document.addEventListener('selectionchange', () => { const sel = window.getSelection(); if (!sel || sel.isCollapsed) hideAskBtn(); });
+$('#center').addEventListener('scroll', hideAskBtn, { passive: true });
+window.addEventListener('resize', hideAskBtn);
+askBtn.addEventListener('mousedown', (e) => e.preventDefault()); // keep the selection
+askBtn.addEventListener('click', () => {
+  const s = selectionInLesson();
+  hideAskBtn();
+  if (!s) return;
+  const quote = s.text.slice(0, 3000).split('\n').map((l) => `> ${l}`.trimEnd()).join('\n');
+  const input = $('#chatInput');
+  const cur = input.value.trim();
+  input.value = `${cur ? `${cur}\n\n` : ''}${quote}\n\n`;
+  window.getSelection().removeAllRanges();
+  if (rightIsDrawer()) openRightDrawer('chat'); else setRightTab('chat');
+  chatAutosize();
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+});
+
+(() => {
+  let tab = 'toc';
+  try { if (localStorage.getItem(RTAB_KEY) === 'chat') tab = 'chat'; } catch (e) { /* ignore */ }
+  setRightTab(tab);
+})();
 
 // ---------------------------------------------------------------------------
 // Export / import
@@ -917,13 +1338,18 @@ document.getElementById('themeBtn').addEventListener('click', () => {
   applyTheme(order[(order.indexOf(readTheme()) + 1) % order.length]);
 });
 
+$('#courseSelect').addEventListener('change', (e) => {
+  location.hash = `#${e.target.value}`;
+});
+
 $('#exportBtn').addEventListener('click', () => {
+  if (!COURSE_ID) return;
   save(true);
-  const data = { format: 'pycourse.v1', exported_at: new Date().toISOString(), ...state };
+  const data = { format: 'pycourse.v1', course: COURSE_ID, exported_at: new Date().toISOString(), ...state };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'pycourse-progress.json';
+  a.download = `pycourse-${COURSE_ID}-progress.json`;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -932,12 +1358,19 @@ $('#importBtn').addEventListener('click', () => $('#importFile').click());
 $('#importFile').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
-  if (!file) return;
+  if (!file || !COURSE) return;
   let data;
   try { data = JSON.parse(await file.text()); } catch (err) { alert('Файл не є коректним JSON.'); return; }
   if (!data || typeof data !== 'object' || typeof data.passed !== 'object') {
     alert('У файлі немає прогресу курсу (очікується поле passed).');
     return;
+  }
+  // Files exported before the course registry have no "course" field: they are senior progress.
+  const fileCourse = typeof data.course === 'string' && data.course ? data.course : LEGACY_COURSE;
+  if (fileCourse !== COURSE_ID) {
+    const other = courseEntry(fileCourse);
+    const here = courseEntry(COURSE_ID);
+    if (!confirm(`Цей файл з прогресом іншого курсу: "${other ? other.title : fileCourse}" (${fileCourse}). Зараз відкрито "${here.title}" (${COURSE_ID}). Однаково імпортувати його в поточний курс?`)) return;
   }
   const n = Object.keys(data.passed || {}).length;
   if (!confirm(`Замінити поточний прогрес даними з файлу? У файлі ${n} виконаних завдань. Поточний прогрес буде втрачено.`)) return;
@@ -957,24 +1390,22 @@ function showFatal(title, detail) {
 }
 
 async function boot() {
-  loadState();
+  migrateLegacyProgress();
   if (!window.marked) {
     showFatal('Немає вендорних бібліотек', '<p>Запустіть у корені курсу:</p><pre>.venv/bin/python platform/fetch_vendor.py</pre>');
     return;
   }
   let resp;
-  try { resp = await fetch('dist/course.json', { cache: 'no-store' }); } catch (e) { resp = null; }
+  try { resp = await fetch('dist/courses.json', { cache: 'no-store' }); } catch (e) { resp = null; }
   if (!resp || !resp.ok) {
     const text = resp ? await resp.text() : '';
-    showFatal('Курс не зібрано', `<p>Не вдалося завантажити <code>dist/course.json</code>. Зберіть курс:</p><pre>.venv/bin/python platform/build.py</pre>${text && resp.status === 500 ? `<p>Помилка збірки:</p><pre>${esc(text)}</pre>` : ''}`);
+    showFatal('Курси не зібрано', `<p>Не вдалося завантажити <code>dist/courses.json</code>. Зберіть курси:</p><pre>.venv/bin/python platform/build.py</pre>${text && resp.status === 500 ? `<p>Помилка збірки:</p><pre>${esc(text)}</pre>` : ''}`);
     return;
   }
-  COURSE = await resp.json();
-  LESSONS = COURSE.modules.flatMap((m) => m.lessons);
-  WRITTEN = LESSONS.filter((l) => l.written);
-  LESSONS.forEach((l) => byId.set(l.id, l));
-  $('#courseTitle').textContent = COURSE.title;
-  refreshHeader();
+  REGISTRY = await resp.json();
+  $('#courseSelect').innerHTML = REGISTRY.courses
+    .map((c) => `<option value="${esc(c.id)}" title="${esc(c.subtitle || '')}">${esc(c.title)}</option>`).join('');
+  window.addEventListener('hashchange', route);
   route();
 }
 boot();

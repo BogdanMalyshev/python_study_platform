@@ -1,12 +1,18 @@
-"""Collect content/ into platform/dist/course.json.
+"""Collect every course from courses.yaml into platform/dist/.
 
 Run from anywhere:  .venv/bin/python platform/build.py
 
-Reads content/course.yaml (module order, titles, lesson order), every
-content/<module>/<lesson>/lesson.md (YAML frontmatter + Markdown) and tasks.yaml.
+courses.yaml (project root) lists the courses: id, title, subtitle, content_dir.
+For each course the build reads <content_dir>/course.yaml (module order, titles,
+lesson order), every <content_dir>/<module>/<lesson>/lesson.md (YAML frontmatter +
+Markdown) and tasks.yaml, and writes platform/dist/<id>/course.json. The registry
+with per-course counts goes to platform/dist/courses.json.
+
 Markdown is NOT rendered here: the browser renders it. The build only validates
-and packs. It fails with a list of all problems if a tasks.yaml does not parse,
-a `<!-- task: id -->` marker points to an unknown id, or a task id is never placed.
+and packs. A course fails with a list of all its problems if a tasks.yaml does not
+parse, a `<!-- task: id -->` marker points to an unknown id, or a task id is never
+placed. A failed course does not stop the others; the exit code is 1 if any failed.
+A course whose content_dir does not exist yet builds as an empty course.
 """
 
 from __future__ import annotations
@@ -15,15 +21,19 @@ import json
 import re
 import sys
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
 
 PLATFORM = Path(__file__).resolve().parent
 ROOT = PLATFORM.parent
-CONTENT = ROOT / "content"
+REGISTRY = ROOT / "courses.yaml"
+CONTENT = ROOT / "content"  # content dir of the default course (used when courses.yaml is absent)
 DIST = PLATFORM / "dist"
-OUT = DIST / "course.json"
+COURSES_OUT = DIST / "courses.json"
+DEFAULT_COURSE = "senior"
+COURSE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 MARKER_RE = re.compile(r"^\s*<!--\s*task:\s*([A-Za-z0-9_-]+)\s*-->\s*$")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
@@ -215,22 +225,92 @@ def load_lesson(module_id: str, slug: str, folder: Path, errors: list[str]) -> d
     }
 
 
-def build() -> dict:
+@dataclass
+class CourseEntry:
+    id: str
+    title: str
+    subtitle: str
+    content_dir: Path
+
+    @property
+    def out(self) -> Path:
+        return DIST / self.id / "course.json"
+
+
+def load_registry() -> list[CourseEntry]:
+    """Read courses.yaml. Without it the platform has one course: senior from content/."""
+    if not REGISTRY.exists():
+        return [
+            CourseEntry(DEFAULT_COURSE, "Курс Python", "", CONTENT),
+        ]
+    try:
+        raw = yaml.safe_load(REGISTRY.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as e:
+        raise BuildError(f"{rel(REGISTRY)} не парситься: {e}") from e
+    items = raw.get("courses") if isinstance(raw, dict) else None
+    if not isinstance(items, list) or not items:
+        raise BuildError(f"{rel(REGISTRY)}: очікується непорожній список courses")
     errors: list[str] = []
-    manifest_path = CONTENT / "course.yaml"
+    out: list[CourseEntry] = []
+    seen: set[str] = set()
+    for i, c in enumerate(items):
+        where = f"{rel(REGISTRY)}: курс #{i + 1}"
+        if not isinstance(c, dict):
+            errors.append(f"{where}: має бути словником")
+            continue
+        cid = str(c.get("id") or "")
+        if not COURSE_ID_RE.match(cid):
+            errors.append(
+                f"{where}: id '{cid}' має складатися з малих латинських літер, цифр і дефісів"
+            )
+            continue
+        if cid in seen:
+            errors.append(f"{where}: id '{cid}' повторюється")
+        seen.add(cid)
+        if not c.get("content_dir"):
+            errors.append(f"{where} ({cid}): немає content_dir")
+            continue
+        out.append(
+            CourseEntry(
+                id=cid,
+                title=str(c.get("title") or cid),
+                subtitle=str(c.get("subtitle") or ""),
+                content_dir=(ROOT / str(c["content_dir"])).resolve(),
+            )
+        )
+    if errors:
+        raise BuildError("\n".join(f"  - {e}" for e in errors))
+    return out
+
+
+def build(content: Path = CONTENT) -> dict:
+    """Build one course from its content dir. Raises BuildError with all problems."""
+    errors: list[str] = []
+    if not content.is_dir():
+        print(
+            f"warning: {rel(content)} ще не існує, курс зібрано порожнім",
+            file=sys.stderr,
+        )
+        return {
+            "title": "",
+            "built_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "modules": [],
+        }
+    manifest_path = content / "course.yaml"
+    mf = rel(manifest_path)
     if not manifest_path.exists():
-        raise BuildError(f"Немає {rel(manifest_path)}")
+        raise BuildError(f"Немає {mf}")
     try:
         manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
     except yaml.YAMLError as e:
-        raise BuildError(f"{rel(manifest_path)} не парситься: {e}") from e
+        raise BuildError(f"{mf} не парситься: {e}") from e
 
     modules_out = []
     listed: set[Path] = set()
     for mi, mod in enumerate(manifest.get("modules") or []):
         mid = mod.get("id")
         if not mid:
-            errors.append(f"course.yaml: модуль #{mi + 1} без id")
+            errors.append(f"{mf}: модуль #{mi + 1} без id")
             continue
         mnum = re.match(r"m(\d+)", mid)
         lessons_out = []
@@ -241,10 +321,10 @@ def build() -> dict:
                 slug, title = str(entry["slug"]), entry.get("title")
             else:
                 errors.append(
-                    f"course.yaml: {mid}: урок має бути рядком або {{slug, title}}: {entry!r}"
+                    f"{mf}: {mid}: урок має бути рядком або {{slug, title}}: {entry!r}"
                 )
                 continue
-            folder = CONTENT / mid / slug
+            folder = content / mid / slug
             listed.add(folder)
             if (folder / "lesson.md").exists():
                 lessons_out.append(load_lesson(mid, slug, folder, errors))
@@ -266,10 +346,10 @@ def build() -> dict:
             {"id": mid, "title": str(mod.get("title", mid)), "lessons": lessons_out}
         )
 
-    for md in sorted(CONTENT.glob("*/*/lesson.md")):
+    for md in sorted(content.glob("*/*/lesson.md")):
         if md.parent not in listed:
             print(
-                f"warning: {rel(md.parent)} є в content/, але не вказаний у course.yaml",
+                f"warning: {rel(md.parent)} є в {rel(content)}/, але не вказаний у course.yaml",
                 file=sys.stderr,
             )
 
@@ -278,7 +358,7 @@ def build() -> dict:
         for les in mod["lessons"]:
             if les["id"] in seen_ids:
                 errors.append(
-                    f"course.yaml: id уроку {les['id']} повторюється ({seen_ids[les['id']]} і {mod['id']}/{les['slug']})"
+                    f"{mf}: id уроку {les['id']} повторюється ({seen_ids[les['id']]} і {mod['id']}/{les['slug']})"
                 )
             seen_ids[les["id"]] = f"{mod['id']}/{les['slug']}"
 
@@ -292,34 +372,107 @@ def build() -> dict:
     }
 
 
-def content_mtime() -> float:
-    """Newest mtime under content/ (used by serve.py to rebuild on change)."""
-    newest = 0.0
-    for p in CONTENT.rglob("*"):
-        if p.suffix in (".md", ".yaml", ".yml"):
-            newest = max(newest, p.stat().st_mtime)
-    return newest
+def counts(course: dict) -> dict:
+    lessons = [les for m in course["modules"] for les in m["lessons"]]
+    written = [les for les in lessons if les["written"]]
+    return {
+        "modules": len(course["modules"]),
+        "lessons": len(lessons),
+        "written": len(written),
+        "tasks": sum(len(les["tasks"]) for les in written),
+    }
+
+
+def write_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(
+        json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
+    tmp.replace(path)
+
+
+def build_all(log: bool = True) -> dict[str, str]:
+    """Build every registered course and dist/courses.json.
+
+    Returns {course id: error text} for courses that failed (their stale
+    course.json is removed). Raises BuildError if courses.yaml itself is broken.
+    """
+    entries = load_registry()
+    errors: dict[str, str] = {}
+    listing = []
+    for c in entries:
+        item = {
+            "id": c.id,
+            "title": c.title,
+            "subtitle": c.subtitle,
+            "content_dir": rel(c.content_dir),
+        }
+        try:
+            course = build(c.content_dir)
+        except BuildError as e:
+            errors[c.id] = f"build.py: курс {c.id} ({rel(c.content_dir)}) не зібрано:\n{e}"
+            c.out.unlink(missing_ok=True)
+            item["error"] = errors[c.id]
+            listing.append(item)
+            continue
+        course = {
+            "id": c.id,
+            "title": c.title,
+            "subtitle": c.subtitle,
+            **{k: v for k, v in course.items() if k != "title"},
+        }
+        write_json(c.out, course)
+        n = counts(course)
+        item.update(n)
+        listing.append(item)
+        if log:
+            print(
+                f"build.py: {rel(c.out)}: {n['modules']} модулів, {n['written']}/{n['lessons']} уроків написано, {n['tasks']} завдань"
+            )
+    ids = [c.id for c in entries]
+    write_json(
+        COURSES_OUT,
+        {
+            "built_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "default": DEFAULT_COURSE if DEFAULT_COURSE in ids else ids[0],
+            "courses": listing,
+        },
+    )
+    return errors
+
+
+def sources_signature() -> tuple:
+    """Fingerprint of courses.yaml and every content dir (used by serve.py to rebuild on change).
+
+    Includes file counts, so deleting a lesson also triggers a rebuild.
+    """
+    sig: list = [REGISTRY.stat().st_mtime if REGISTRY.exists() else 0.0]
+    try:
+        entries = load_registry()
+    except BuildError:
+        return tuple(sig)
+    for c in entries:
+        newest, n = 0.0, 0
+        if c.content_dir.is_dir():
+            for p in c.content_dir.rglob("*"):
+                if p.suffix in (".md", ".yaml", ".yml"):
+                    newest = max(newest, p.stat().st_mtime)
+                    n += 1
+        sig.append((c.id, str(c.content_dir), newest, n))
+    return tuple(sig)
 
 
 def main() -> int:
     try:
-        course = build()
+        errors = build_all()
     except BuildError as e:
-        print(f"build.py: збірка не вдалася:\n{e}", file=sys.stderr)
+        print(f"build.py: реєстр курсів не прочитано:\n{e}", file=sys.stderr)
         return 1
-    DIST.mkdir(parents=True, exist_ok=True)
-    tmp = OUT.with_suffix(".json.tmp")
-    tmp.write_text(
-        json.dumps(course, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
-    )
-    tmp.replace(OUT)
-    lessons = [les for m in course["modules"] for les in m["lessons"]]
-    written = [les for les in lessons if les["written"]]
-    ntasks = sum(len(les["tasks"]) for les in written)
-    print(
-        f"build.py: {rel(OUT)}: {len(course['modules'])} модулів, {len(written)}/{len(lessons)} уроків написано, {ntasks} завдань"
-    )
-    return 0
+    print(f"build.py: {rel(COURSES_OUT)}: реєстр курсів записано")
+    for text in errors.values():
+        print(text, file=sys.stderr)
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

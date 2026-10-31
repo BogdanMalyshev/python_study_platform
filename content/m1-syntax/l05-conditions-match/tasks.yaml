@@ -251,18 +251,14 @@
     - словник з рядковим `type`, що не підійшов вище, кидає `ValueError(f"unknown element type: {kind!r}")`;
     - усе інше кидає `ValueError("invalid element")`.
 
-    Циклів ще немає (вони в m1-l06), тому дітей обходить рекурсивна допоміжна `render_children(children)`:
-    порожній список дає `""`, а непорожній патерн послідовності розкладає на перший елемент і решту,
-    і результат це рендер першого плюс `render_children` решти. Винятки кидаються через `raise`, як у guard clauses з уроку.
+    Дітей обходить звичайний `for child in children:`, як у `render` з розділу "Для капстоуну": рендер кожної
+    дитини дописується до рядка через `+=`, а функція викликає сама себе. Винятки кидаються через `raise`,
+    як у guard clauses з уроку.
 
     ```python
     render({"type": "block", "children": [{"type": "text", "content": "Hi"}]})   # '<div><p>Hi</p></div>'
     ```
   starter: |
-    def render_children(children: list) -> str:
-        ...
-
-
     def render(element: dict) -> str:
         ...
   harness: |
@@ -291,17 +287,9 @@
     ValueError: invalid element
   hints:
     - "Порядок case вирішує все: \"hidden\" має стояти першим, бо інакше прихований block з поламаними children впаде або зрендериться. Input без name не збігається з input-патернами і доходить до гілки з рядковим type."
-    - "Обхід дітей без циклу: у render_children два case, порожній список і [first, *rest]. Функції можуть викликати одна одну в будь-якому порядку визначення, бо імена шукаються в момент виклику."
-    - "render_children: case []: return \"\"; case [first, *rest]: return render(first) + render_children(rest). У render: case {\"hidden\": True}: return \"\"; case {\"type\": \"block\", \"children\": list(children)}: return f\"<div>{render_children(children)}</div>\"; case {\"type\": str(kind)}: raise ValueError(f\"unknown element type: {kind!r}\")"
+    - "Гілка block збирає HTML дітей у рядок: почніть з порожнього, у циклі по children дописуйте рендер кожної дитини, загорніть результат у div. Помилка в дитині сама долетить до виклику зовнішнього render."
+    - "case {\"hidden\": True}: return \"\"; case {\"type\": \"block\", \"children\": list(children)}: html = \"\"; for child in children: html += render(child); return f\"<div>{html}</div>\"; case {\"type\": str(kind)}: raise ValueError(f\"unknown element type: {kind!r}\")"
   solution: |
-    def render_children(children: list) -> str:
-        match children:
-            case []:
-                return ""
-            case [first, *rest]:
-                return render(first) + render_children(rest)
-
-
     def render(element: dict) -> str:
         match element:
             case {"hidden": True}:
@@ -313,7 +301,10 @@
             case {"type": "text", "content": str(content)}:
                 return f"<p>{content}</p>"
             case {"type": "block", "children": list(children)}:
-                return f"<div>{render_children(children)}</div>"
+                html = ""
+                for child in children:
+                    html += render(child)
+                return f"<div>{html}</div>"
             case {"type": str(kind)}:
                 raise ValueError(f"unknown element type: {kind!r}")
             case _:

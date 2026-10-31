@@ -1,0 +1,259 @@
+- id: t1
+  type: code
+  title: "Скільки непорожніх рядків"
+  prompt: |
+    Напишіть `count_lines(path)`, яка відкриває текстовий файл за шляхом `path` і повертає кількість
+    непорожніх рядків. Рядок, що складається лише з пробілів, теж вважається порожнім.
+
+    Для файлу з вмістом `"перший\n\nдругий\n   \nтретій\n"` функція повертає `3`, для порожнього файлу `0`.
+
+    Харнес сам створює файли у тимчасовій папці і передає вам шлях.
+  starter: |
+    def count_lines(path):
+        ...
+  harness: |
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as tmp:
+        notes = Path(tmp) / "notes.txt"
+        notes.write_text("перший\n\nдругий\n   \nтретій\n", encoding="utf-8")
+        empty = Path(tmp) / "empty.txt"
+        empty.write_text("", encoding="utf-8")
+        print(count_lines(notes))
+        print(count_lines(empty))
+  expected: |
+    3
+    0
+  hints:
+    - "Відкрийте файл через with і пройдіть по ньому циклом for. Порожній рядок після strip() хибний в if."
+    - |
+      count = 0
+      with open(path, encoding="utf-8") as f:
+          for line in f:
+              if line.strip():
+                  count += 1
+  solution: |
+    def count_lines(path):
+        count = 0
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    count += 1
+        return count
+  requires: []
+  runtime: browser
+
+- id: t2
+  type: code
+  title: "Дописати рядок у лог"
+  prompt: |
+    Напишіть `append_log(path, message)`, яка дописує `message` окремим рядком у кінець файлу `path`.
+    Наявний вміст файлу має зберегтися. Якщо файлу ще немає, функція його створює. Повертати нічого не треба.
+
+    ```python
+    append_log(path, "start")
+    append_log(path, "stop")
+    # у файлі: "start\nstop\n"
+    ```
+  starter: |
+    def append_log(path, message):
+        ...
+  harness: |
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as tmp:
+        log = Path(tmp) / "app.log"
+        append_log(log, "start")
+        append_log(log, "stop")
+        if log.exists():
+            print(repr(log.read_text(encoding="utf-8")))
+        else:
+            print("файл app.log не створено")
+
+        old = Path(tmp) / "old.log"
+        old.write_text("old entry\n", encoding="utf-8")
+        append_log(old, "new entry")
+        print(repr(old.read_text(encoding="utf-8")))
+  expected: |
+    'start\nstop\n'
+    'old entry\nnew entry\n'
+  hints:
+    - "Який режим open дописує в кінець і сам створює відсутній файл? І пам'ятайте, що write не додає перенесення рядка."
+    - |
+      with open(path, "a", encoding="utf-8") as f:
+          f.write(message + "\n")
+  solution: |
+    def append_log(path, message):
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(message + "\n")
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    import json
+
+    text = json.dumps({1: "a", 2: "b"})
+    data = json.loads(text)
+    print(data.get(1), data.get("1"))
+    ```
+  options:
+    - "a a"
+    - "None a"
+    - "a None"
+    - "TypeError: keys must be str"
+  answer: 1
+  explain: |
+    У JSON ключі об'єкта бувають лише рядками, тому `dumps` мовчки перетворює ключ `1` на `"1"`:
+    `text` дорівнює `'{"1": "a", "2": "b"}'`. `loads` повертає звичайний `dict` з ключами `"1"` і `"2"`.
+    `data.get(1)` шукає ціле число 1, такого ключа немає, тому `None`; `data.get("1")` знаходить `"a"`.
+
+    Варіант "a a" підказує JS-звичка: там `obj[1]` і `obj["1"]` це один і той самий ключ, бо JS сам
+    перетворює ключ на рядок. Python розрізняє `1` і `"1"` як різні ключі. "a None" означало б, що ключі
+    лишилися числами, а `TypeError` був би, якби `dumps` відмовлявся від нерядкових ключів; для `int`
+    він не відмовляється, а конвертує.
+
+- id: t3
+  type: code
+  title: "Активні користувачі з JSON-файлу"
+  prompt: |
+    У файлі `path` лежить JSON-масив користувачів:
+
+    ```json
+    [
+      {"name": "Олена", "active": true},
+      {"name": "Петро", "active": false}
+    ]
+    ```
+
+    Напишіть `active_names(path)`, яка читає файл і повертає список імен користувачів з `"active": true`
+    у тому порядку, в якому вони йдуть у файлі. Для порожнього масиву `[]` поверніть `[]`.
+  starter: |
+    import json
+
+
+    def active_names(path):
+        ...
+  harness: |
+    import json
+    import tempfile
+    from pathlib import Path
+
+    users = [
+        {"name": "Олена", "active": True},
+        {"name": "Петро", "active": False},
+        {"name": "Тарас", "active": True},
+    ]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        team = Path(tmp) / "team.json"
+        team.write_text(json.dumps(users, ensure_ascii=False, indent=2), encoding="utf-8")
+        nobody = Path(tmp) / "nobody.json"
+        nobody.write_text("[]", encoding="utf-8")
+        print(active_names(team))
+        print(active_names(nobody))
+  expected: |
+    ['Олена', 'Тарас']
+    []
+  hints:
+    - "json.load(f) поверне список словників. Далі звичайний цикл з if по полю active."
+    - |
+      with open(path, encoding="utf-8") as f:
+          users = json.load(f)
+      names = []
+      for user in users:
+          if user["active"]:
+              names.append(user["name"])
+  solution: |
+    import json
+
+
+    def active_names(path):
+        with open(path, encoding="utf-8") as f:
+            users = json.load(f)
+        names = []
+        for user in users:
+            if user["active"]:
+                names.append(user["name"])
+        return names
+  requires: []
+  runtime: browser
+
+- id: t4
+  type: code
+  title: "Змінити опцію в config.json"
+  prompt: |
+    Напишіть `set_option(folder, key, value)`. Конфіг лежить у файлі `config.json` усередині папки `folder`
+    (`folder` приходить рядком). Функція:
+
+    1. збирає шлях до `config.json` через `Path`;
+    2. якщо файл є, читає з нього словник, якщо немає, починає з порожнього `{}`;
+    3. ставить `config[key] = value`;
+    4. записує словник назад у той самий файл з `ensure_ascii=False` і `indent=2`;
+    5. повертає оновлений словник.
+
+    ```python
+    set_option(folder, "theme", "dark")   # {'theme': 'dark'}
+    set_option(folder, "lang", "uk")      # {'theme': 'dark', 'lang': 'uk'}
+    ```
+  starter: |
+    import json
+    from pathlib import Path
+
+
+    def set_option(folder, key, value):
+        ...
+  harness: |
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as tmp:
+        print(set_option(tmp, "theme", "dark"))
+        print(set_option(tmp, "lang", "uk"))
+        print(set_option(tmp, "theme", "світла"))
+        config = Path(tmp) / "config.json"
+        if config.exists():
+            print(config.read_text(encoding="utf-8"))
+        else:
+            print("файл config.json не створено")
+  expected: |
+    {'theme': 'dark'}
+    {'theme': 'dark', 'lang': 'uk'}
+    {'theme': 'світла', 'lang': 'uk'}
+    {
+      "theme": "світла",
+      "lang": "uk"
+    }
+  hints:
+    - "Повторіть останній приклад уроку: if path.exists() з json.load, інакше порожній словник, потім окремий with на запис."
+    - |
+      path = Path(folder) / "config.json"
+      if path.exists():
+          with open(path, encoding="utf-8") as f:
+              config = json.load(f)
+      else:
+          config = {}
+    - "Після config[key] = value відкрийте path з режимом \"w\", викличте json.dump(config, f, ensure_ascii=False, indent=2) і поверніть config."
+  solution: |
+    import json
+    from pathlib import Path
+
+
+    def set_option(folder, key, value):
+        path = Path(folder) / "config.json"
+        if path.exists():
+            with open(path, encoding="utf-8") as f:
+                config = json.load(f)
+        else:
+            config = {}
+        config[key] = value
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(config, f, ensure_ascii=False, indent=2)
+        return config
+  requires: []
+  runtime: browser

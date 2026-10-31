@@ -97,74 +97,71 @@
 
 - id: t3
   type: code
-  title: "Що лежить у замиканні"
+  title: "Rate limiter на замиканні"
   prompt: |
-    Напишіть `closure_vars(fn)`, яка повертає словник `{ім'я: поточне значення}` для всіх free variables
-    функції `fn`. Імена беріть з `fn.__code__.co_freevars`, значення з `cell_contents` відповідних
-    елементів `fn.__closure__`, порядок ключів як у `co_freevars`. Для функції без замикання
-    `__closure__` дорівнює `None`, результат тоді `{}`.
+    Напишіть фабрику `make_rate_limiter(limit, window)`, яка повертає функцію `allow(now)`. Функція
+    відповідає `True`, якщо запит у момент `now` (секунди) дозволено, і `False`, якщо ліміт вичерпано.
+
+    Правила фіксованого вікна:
+    - перший виклик `allow` відкриває вікно, яке починається з його `now`;
+    - поки `now - start < window`, дозволено не більше `limit` запитів, решта отримують `False`;
+    - виклик з `now - start >= window` відкриває нове вікно з цього `now`, і лічильник починається заново.
+
+    Час передається аргументом, а не береться з годинника, щоб перевірка була детермінованою. Стан
+    (початок вікна й кількість запитів) тримайте в змінних `make_rate_limiter` і змінюйте через
+    `nonlocal`. Різні лімітери незалежні: у харнесі вони створюються в циклі для кількох тарифів.
 
     ```python
-    closure_vars(make_multiplier(3))   # {'n': 3}
+    allow = make_rate_limiter(2, 10)
+    allow(0), allow(1), allow(2)   # (True, True, False)
+    allow(10)                      # True: з 10 почалось нове вікно
     ```
-
-    Зверніть увагу на виклик з лічильником у харнесі: функція покаже поточне значення змінної, а не те,
-    з яким замикання створювалось.
   starter: |
-    def closure_vars(fn) -> dict[str, object]:
+    def make_rate_limiter(limit: int, window: float):
         ...
   harness: |
-    def make_multiplier(n):
-        def multiply(x):
-            return x * n
-        return multiply
+    allow = make_rate_limiter(2, 10)
+    print(allow(0), allow(1), allow(2), allow(9.5))
+    print(allow(10), allow(11), allow(12))
+    print(allow(25))
 
-    def make_range_check(lo, hi):
-        def check(x):
-            return lo <= x <= hi
-        return check
+    limiters = {}
+    for plan, plan_limit in {"free": 1, "pro": 3}.items():
+        limiters[plan] = make_rate_limiter(plan_limit, 60)
+    free = limiters["free"]
+    pro = limiters["pro"]
+    print(free(0), free(1), pro(0), pro(1), pro(2), pro(3))
+    print(free(60), pro(59))
 
-    def make_counter():
-        count = 0
-        def increment():
-            nonlocal count
-            count += 1
-            return count
-        return increment
-
-    def plain(x):
-        return x
-
-    def make_handlers():
-        return [lambda: i for i in range(3)]
-
-    print(closure_vars(make_multiplier(3)))
-    print(closure_vars(make_range_check(1, 10)))
-    counter = make_counter()
-    print(closure_vars(counter))
-    counter()
-    counter()
-    print(closure_vars(counter))
-    print(closure_vars(plain))
-    print(closure_vars(make_handlers()[0]))
+    blocked = make_rate_limiter(0, 5)
+    print(blocked(0), blocked(100))
   expected: |
-    {'n': 3}
-    {'hi': 10, 'lo': 1}
-    {'count': 0}
-    {'count': 2}
-    {}
-    {'i': 2}
+    True True False False
+    True True False
+    True
+    True False True True True False
+    True False
+    False False
   hints:
-    - "co_freevars і __closure__ ідуть паралельно: i-те ім'я відповідає i-му cell. Їх можна обійти разом."
-    - "Обійти дві послідовності разом дає zip з m1-l06, а словник наповнюється присвоєнням result[name] = .... Замість None підставте порожній кортеж: fn.__closure__ or ()."
-    - "cells = fn.__closure__ or (); result = {}; for name, cell in zip(fn.__code__.co_freevars, cells): result[name] = cell.cell_contents; return result."
+    - "Функція allow переприсвоює два значення: початок вікна і кількість запитів у ньому. Без nonlocal присвоєння зробить їх локальними для allow, і перше ж читання дасть UnboundLocalError."
+    - "У make_rate_limiter: start = None, count = 0. В allow: nonlocal start, count. Нове вікно, якщо start is None or now - start >= window."
+    - "if start is None or now - start >= window: start = now; count = 0. Далі if count < limit: count += 1; return True. Інакше return False."
   solution: |
-    def closure_vars(fn) -> dict[str, object]:
-        cells = fn.__closure__ or ()
-        result = {}
-        for name, cell in zip(fn.__code__.co_freevars, cells):
-            result[name] = cell.cell_contents
-        return result
+    def make_rate_limiter(limit: int, window: float):
+        start: float | None = None
+        count = 0
+
+        def allow(now: float) -> bool:
+            nonlocal start, count
+            if start is None or now - start >= window:
+                start = now
+                count = 0
+            if count < limit:
+                count += 1
+                return True
+            return False
+
+        return allow
   requires: []
   runtime: browser
 

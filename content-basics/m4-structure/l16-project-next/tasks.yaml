@@ -1,0 +1,142 @@
+- id: q1
+  type: quiz
+  question: |
+    У свіжому проєкті після `uv init` ви запускаєте:
+    ```bash
+    uv add --dev pytest
+    ```
+    Що змінилось?
+  options:
+    - "pytest і його залежності встановлені в `.venv` проєкту, у `pyproject.toml` з'явилась група `dev` з `pytest>=...`, точні версії записані в `uv.lock`"
+    - "Записано лише рядок у `pyproject.toml`; щоб пакети з'явились, треба окремо запустити `uv install`"
+    - "pytest встановлено глобально для всіх проєктів на машині, як `npm install -g`, бо це інструмент, а не бібліотека"
+    - "pytest встановлено в `.venv`, але `pyproject.toml` не змінився: залежності записуються лише в `uv.lock`"
+  answer: 0
+  explain: |
+    `uv add` робить усе за один крок: оновлює `pyproject.toml` (діапазон версій, з `--dev` у групі
+    `[dependency-groups] dev`), перераховує `uv.lock` з точними версіями всіх пакетів і одразу ставить їх
+    у `.venv` проєкту. Окремої команди `uv install` немає, ця звичка з `npm install`; найближчий аналог
+    `npm ci` це `uv sync`, і потрібен він після `git clone`, а не після `uv add`. Глобально uv нічого
+    не ставить: `--dev` означає лише "потрібно для розробки", а не "для всієї машини". А без запису в
+    `pyproject.toml` колега після `uv sync` залишився б без pytest, тому uv пише в обидва файли.
+
+- id: q2
+  type: quiz
+  question: |
+    У файлі `tests/test_logic.py` три функції:
+    ```python
+    from logic import count_words
+
+
+    def check_total():
+        assert count_words("a a") == {"a": 2}
+
+
+    def test_total():
+        assert count_words("a b") == {"a": 1, "b": 1}
+
+
+    def total_test():
+        assert count_words("") == {}
+    ```
+    Що покаже `uv run pytest -q`?
+  options: ["1 passed", "3 passed", "2 passed", "no tests ran"]
+  answer: 0
+  explain: |
+    pytest збирає лише функції, чия назва починається з `test`, тому тестом є тільки `test_total`.
+    `check_total` і `total_test` для нього звичайні допоміжні функції, які ніхто не викликає, тож
+    "3 passed" це інтуїція "pytest запускає все у файлі". Суфікс `_test` працює для назв файлів
+    (`logic_test.py` теж зібрався б), але не для функцій, тому не "2 passed". І групи на зразок
+    `describe` pytest не потребує: функція `test_...` на верхньому рівні модуля вже тест, тож не
+    "no tests ran".
+
+- id: p1
+  type: project
+  title: "Проєкт grades за готовими тестами"
+  prompt: |
+    Створіть у корені курсу uv-проєкт `practice-basics/m4-l16/grades/` і напишіть логіку так, щоб пройшли
+    тести нижче.
+
+    1. `mkdir -p practice-basics/m4-l16/grades`, перейдіть у папку і виконайте `uv init --python 3.12`.
+    2. `uv add --dev pytest`, потім допишіть у `pyproject.toml` секцію `[tool.pytest.ini_options]`
+       з `pythonpath = ["."]`, як в уроці.
+    3. Створіть `tests/test_logic.py` з цим вмістом і не змінюйте його:
+
+       ```python
+       from logic import average, letter
+
+
+       def test_average():
+           assert average([90, 80, 70]) == 80
+
+
+       def test_average_empty():
+           assert average([]) == 0
+
+
+       def test_letter_boundaries():
+           assert letter(90) == "A"
+           assert letter(89.5) == "B"
+           assert letter(75) == "B"
+           assert letter(60) == "C"
+           assert letter(59) == "F"
+       ```
+
+    4. Напишіть `logic.py`: `average(scores)` повертає середнє списку чисел, а для порожнього списку `0`;
+       `letter(score)` повертає `"A"` від 90, `"B"` від 75, `"C"` від 60, інакше `"F"`.
+    5. Замініть `main.py`: він бере оцінки з `sys.argv`, і `uv run main.py 90 80 70` друкує
+       `Середнє: 80.0, оцінка: B`.
+
+    `verify` спершу переходить у папку проєкту (`cd practice-basics/m4-l16/grades`), бо в проєкту власне
+    оточення і `uv run` шукає `pyproject.toml` у поточній папці.
+  checklist:
+    - "У папці є `pyproject.toml`, `.python-version` з `3.12` і `uv.lock`; pytest у групі `dev`"
+    - "`tests/test_logic.py` збігається з умовою, логіка лише в `logic.py`"
+    - "`logic.py` нічого не друкує і не читає `sys.argv`, це робить `main.py`"
+    - "`uv run pytest -q` показує `3 passed`"
+    - "`uv run main.py 90 80 70` друкує `Середнє: 80.0, оцінка: B`"
+  verify: "cd practice-basics/m4-l16/grades && uv run pytest -q"
+
+- id: p2
+  type: project
+  title: "Кошик: клас і власні тести"
+  prompt: |
+    Другий проєкт `practice-basics/m4-l16/cart/` у корені курсу; тепер тести пишете ви.
+
+    1. Створіть проєкт так само, як `grades`: `uv init --python 3.12`, `uv add --dev pytest`,
+       `pythonpath = ["."]` у `[tool.pytest.ini_options]`.
+    2. У `cart.py` напишіть клас `Cart`:
+       - у `__init__` порожній словник `self.items`, де ключ це назва товару, а значення словник
+         `{"price": ..., "qty": ...}`;
+       - `add(name, price, qty=1)`: новий товар додає, для наявного збільшує `qty`;
+       - `remove(name)`: видаляє товар; для відсутнього кидає `KeyError`;
+       - `total()`: сума `price * qty` по всіх товарах;
+       - `__str__`: наприклад `Cart(2 items, total=305)`.
+    3. `main.py` створює кошик, додає два товари і друкує його.
+    4. У `tests/test_cart.py` напишіть щонайменше п'ять тестів з голим `assert`: порожній кошик,
+       сума з урахуванням кількості, повторне `add` того самого товару, `remove`, і `remove`
+       відсутнього товару. Останній перевірте через `try/except`:
+
+       ```python
+       def test_remove_missing_raises_key_error():
+           cart = Cart()
+           try:
+               cart.remove("tea")
+               assert False, "очікували KeyError"
+           except KeyError:
+               pass
+       ```
+
+       Якщо `remove` не кине виняток, виконається `assert False` і тест упаде з вашим повідомленням.
+       Коротший запис через `pytest.raises` є в m3-l03 повного курсу.
+    5. Перевірте, що тести ловлять помилки: замініть у `remove` видалення на `self.items.pop(name, None)`,
+       переконайтесь, що один тест падає, і поверніть як було.
+
+    `verify` переходить у папку проєкту (`cd practice-basics/m4-l16/cart`) з тієї ж причини, що в `grades`.
+  checklist:
+    - "Проєкт має власні `pyproject.toml`, `.python-version`, `uv.lock`; pytest у групі `dev`"
+    - "`Cart` у `cart.py`, `main.py` лише створює кошик і друкує його"
+    - "У `tests/test_cart.py` щонайменше п'ять тестів, кожен перевіряє одну поведінку голим `assert`"
+    - "Тест на відсутній товар падає, якщо `remove` перестає кидати `KeyError`"
+    - "`uv run pytest -q` показує `5 passed` або більше"
+  verify: "cd practice-basics/m4-l16/cart && uv run pytest -q"

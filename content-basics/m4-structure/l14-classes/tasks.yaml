@@ -1,0 +1,269 @@
+- id: t1
+  type: code
+  title: "Клас Book з трьома атрибутами"
+  prompt: |
+    Допишіть `__init__` класу `Book`, щоб він зберігав `title`, `author` і `pages`
+    в атрибутах з тими самими іменами.
+
+    ```python
+    b = Book("Dune", "Frank Herbert", 412)
+    b.title   # 'Dune'
+    b.pages   # 412
+    ```
+  starter: |
+    class Book:
+        def __init__(self, title, author, pages):
+            ...
+  harness: |
+    b = Book("Dune", "Frank Herbert", 412)
+    print(b.title)
+    print(b.author, b.pages)
+    s = Book("Solaris", "Stanislaw Lem", 204)
+    print(s.title, b.title)
+  expected: |
+    Dune
+    Frank Herbert 412
+    Solaris Dune
+  hints:
+    - "Аргументи `__init__` зникнуть, щойно метод завершиться, якщо їх не прикріпити до об'єкта."
+    - "Три рядки виду `self.title = title`."
+  solution: |
+    class Book:
+        def __init__(self, title, author, pages):
+            self.title = title
+            self.author = author
+            self.pages = pages
+  requires: []
+  runtime: browser
+
+- id: t2
+  type: code
+  title: "Rectangle з методами"
+  prompt: |
+    Напишіть клас `Rectangle` з атрибутами `width` і `height` та трьома методами:
+
+    - `area()` повертає площу;
+    - `perimeter()` повертає периметр;
+    - `scale(factor)` нічого не повертає, а множить обидві сторони на `factor`.
+
+    ```python
+    r = Rectangle(3, 4)
+    r.area()        # 12
+    r.scale(2)
+    r.width         # 6
+    ```
+  starter: |
+    class Rectangle:
+        def __init__(self, width, height):
+            ...
+  harness: |
+    r = Rectangle(3, 4)
+    print(r.area(), r.perimeter())
+    r.scale(2)
+    print(r.width, r.height, r.area())
+    sq = Rectangle(5, 5)
+    print(sq.area(), r.area())
+  expected: |
+    12 14
+    6 8 48
+    25 48
+  hints:
+    - "Кожен метод першим параметром приймає `self` і читає сторони через нього."
+    - "`scale` змінює атрибути об'єкта: `self.width = self.width * factor`, і так само для `height`."
+  solution: |
+    class Rectangle:
+        def __init__(self, width, height):
+            self.width = width
+            self.height = height
+
+        def area(self):
+            return self.width * self.height
+
+        def perimeter(self):
+            return 2 * (self.width + self.height)
+
+        def scale(self, factor):
+            self.width = self.width * factor
+            self.height = self.height * factor
+  requires: []
+  runtime: browser
+
+- id: t3
+  type: code
+  title: "Product з __str__ і продажем"
+  prompt: |
+    Напишіть клас `Product(name, price, stock=0)`:
+
+    - `__str__` повертає рядок `"<name>: <price> UAH, <stock> in stock"`;
+    - `sell(qty)` зменшує `stock` на `qty`; якщо на складі менше, ніж `qty`,
+      кидає `ValueError("not enough stock")` і `stock` не змінює.
+
+    ```python
+    p = Product("Coffee", 120, 5)
+    print(p)       # Coffee: 120 UAH, 5 in stock
+    p.sell(2)
+    print(p)       # Coffee: 120 UAH, 3 in stock
+    p.sell(10)     # ValueError: not enough stock
+    ```
+  starter: |
+    class Product:
+        def __init__(self, name, price, stock=0):
+            ...
+  harness: |
+    p = Product("Coffee", 120, 5)
+    print(p)
+    p.sell(2)
+    print(p)
+    try:
+        p.sell(10)
+    except ValueError as e:
+        print("error:", e)
+    print(p.stock)
+    print(Product("Tea", 80))
+  expected: |
+    Coffee: 120 UAH, 5 in stock
+    Coffee: 120 UAH, 3 in stock
+    error: not enough stock
+    3
+    Tea: 80 UAH, 0 in stock
+  hints:
+    - "`__str__` нічого не друкує сам, він повертає рядок. Значення за замовчуванням у `__init__` працює так само, як у звичайній функції."
+    - "У `sell` спершу перевірка `if qty > self.stock: raise ValueError(...)`, а вже потім `self.stock -= qty`."
+    - "`return f\"{self.name}: {self.price} UAH, {self.stock} in stock\"`"
+  solution: |
+    class Product:
+        def __init__(self, name, price, stock=0):
+            self.name = name
+            self.price = price
+            self.stock = stock
+
+        def sell(self, qty):
+            if qty > self.stock:
+                raise ValueError("not enough stock")
+            self.stock -= qty
+
+        def __str__(self):
+            return f"{self.name}: {self.price} UAH, {self.stock} in stock"
+  requires: []
+  runtime: browser
+
+- id: t4
+  type: code
+  title: "Словник-запис студента в клас"
+  prompt: |
+    Ось запис студента у стилі m3-l10: словник і дві функції, що приймають його першим аргументом.
+
+    ```python
+    student = {"name": "Ann", "grades": []}
+
+    def add_grade(student, grade):
+        if grade < 0 or grade > 100:
+            raise ValueError("grade must be 0..100")
+        student["grades"].append(grade)
+
+    def average(student):
+        if not student["grades"]:
+            return 0
+        total = 0
+        for g in student["grades"]:
+            total += g
+        return round(total / len(student["grades"]), 1)
+    ```
+
+    Перепишіть це в клас `Student(name)`:
+
+    - атрибути `name` і `grades` (на старті порожній список, свій у кожного студента);
+    - методи `add_grade(grade)` і `average()` з тією самою поведінкою;
+    - `__str__` повертає `"<name>: <average>"`.
+
+    ```python
+    ann = Student("Ann")
+    ann.add_grade(90)
+    ann.add_grade(81)
+    print(ann)            # Ann: 85.5
+    print(Student("Bob")) # Bob: 0
+    ```
+  starter: |
+    class Student:
+        def __init__(self, name):
+            ...
+  harness: |
+    ann = Student("Ann")
+    bob = Student("Bob")
+    ann.add_grade(90)
+    ann.add_grade(81)
+    print(ann)
+    print(bob)
+    print(ann.grades, bob.grades)
+    try:
+        bob.add_grade(120)
+    except ValueError as e:
+        print("error:", e)
+    bob.add_grade(70)
+    print(bob, bob.grades)
+  expected: |
+    Ann: 85.5
+    Bob: 0
+    [90, 81] []
+    error: grade must be 0..100
+    Bob: 70.0 [70]
+  hints:
+    - "Словник стає атрибутами, а параметр `student` стає `self`. Список оцінок має з'являтися в `__init__`, а не в тілі класу, інакше він буде спільним для всіх студентів."
+    - "`student[\"grades\"]` перетворюється на `self.grades`. У `__str__` можна викликати свій метод: `self.average()`."
+    - "`self.grades = []` в `__init__`; `__str__` повертає `f\"{self.name}: {self.average()}\"`."
+  solution: |
+    class Student:
+        def __init__(self, name):
+            self.name = name
+            self.grades = []
+
+        def add_grade(self, grade):
+            if grade < 0 or grade > 100:
+                raise ValueError("grade must be 0..100")
+            self.grades.append(grade)
+
+        def average(self):
+            if not self.grades:
+                return 0
+            total = 0
+            for g in self.grades:
+                total += g
+            return round(total / len(self.grades), 1)
+
+        def __str__(self):
+            return f"{self.name}: {self.average()}"
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    class Cart:
+        items = []
+
+        def add(self, item):
+            self.items.append(item)
+
+
+    a = Cart()
+    b = Cart()
+    a.add("apple")
+    print(b.items)
+    ```
+  options:
+    - "[]"
+    - "['apple']"
+    - "AttributeError: 'Cart' object has no attribute 'items'"
+    - "NameError: name 'items' is not defined"
+  answer: 1
+  explain: |
+    `items = []` у тілі класу це атрибут класу: один список на всі екземпляри. `self.items` в `add`
+    нічого не присвоює, тому Python шукає `items` в об'єкті, не знаходить і бере список класу,
+    а `append` змінює саме його. `b.items` читає той самий список, звідси `['apple']`.
+
+    `[]` було б правдою, якби список створювався в `__init__` через `self.items = []`: тоді
+    в кожного кошика свій. `AttributeError` не буде, бо пошук атрибута після об'єкта продовжується
+    в класі. `NameError` теж ні: голе `items` без `self.` справді дало б `NameError`, але тут
+    звернення йде через `self`.

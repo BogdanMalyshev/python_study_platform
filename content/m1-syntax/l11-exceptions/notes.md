@@ -85,3 +85,7 @@
 - t5 `parse_config` / `handle`: m1-l01 (`json.loads`), m1-l06 (`for`), m1-l10 (множина-літерал), цей урок (`raise ... from e`, `from None`, ієрархія, `else`).
 - t6 `coerce_answer` (перенесено з m1-l02): m1-l02 (`int()`, `float()`, `math.isnan`, nan/inf), m1-l04 (`strip`, `lower`, `!r`), m1-l05 (`raise ValueError`, guard clauses), цей урок (`try`/`except ValueError`).
 - q1-q4: лише цей урок.
+
+## Редакторська правка: зауваження рецензента
+
+- `duration_min`: 75 -> 195. Формула з `docs/lesson-spec.md`: (абзаци теорії × 2) + (завдання з кодом × 12) + (тести × 3), округлено до 15. Абзаців теорії 55, завдань з кодом 6, тестів 4: 55×2 + 6×12 + 4×3 = 194.

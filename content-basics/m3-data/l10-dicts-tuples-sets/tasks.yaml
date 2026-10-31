@@ -1,0 +1,240 @@
+- id: t1
+  type: code
+  title: "Повнолітні з кортежів"
+  prompt: |
+    Напишіть `adults(people)`. `people` це список кортежів `(ім'я, вік)`. Поверніть список імен тих,
+    кому 18 або більше, у тому ж порядку.
+
+    ```python
+    adults([("Ada", 36), ("Tim", 12), ("Linus", 54)])   # ['Ada', 'Linus']
+    ```
+  starter: |
+    def adults(people):
+        ...
+  harness: |
+    print(adults([("Ada", 36), ("Tim", 12), ("Linus", 54)]))
+    print(adults([("Kid", 17), ("Teen", 18)]))
+    print(adults([]))
+  expected: |
+    ['Ada', 'Linus']
+    ['Teen']
+    []
+  hints:
+    - "Кортеж можна розпакувати прямо в заголовку циклу на дві змінні."
+    - "for name, age in people: і всередині if age >= 18: result.append(name)."
+  solution: |
+    def adults(people):
+        result = []
+        for name, age in people:
+            if age >= 18:
+                result.append(name)
+        return result
+  requires: []
+  runtime: browser
+
+- id: t2
+  type: code
+  title: "Оновлення складу"
+  prompt: |
+    Напишіть `update_stock(stock, item, qty)`. `stock` це словник `товар -> кількість`. Додайте `qty`
+    (може бути від'ємним) до кількості товару і поверніть той самий словник:
+
+    - товару ще немає: його кількість вважається нулем;
+    - нова кількість більша за нуль: записати її;
+    - нова кількість нуль або менше: товару в словнику бути не повинно (видалити, якщо він там є).
+
+    ```python
+    stock = {"apple": 5, "pear": 2}
+    update_stock(stock, "kiwi", 4)    # {'apple': 5, 'pear': 2, 'kiwi': 4}
+    update_stock(stock, "pear", -2)   # {'apple': 5, 'kiwi': 4}
+    ```
+  starter: |
+    def update_stock(stock, item, qty):
+        ...
+  harness: |
+    stock = {"apple": 5, "pear": 2}
+    print(update_stock(stock, "apple", 3))
+    print(update_stock(stock, "kiwi", 4))
+    print(update_stock(stock, "pear", -2))
+    print(update_stock(stock, "plum", -1))
+    print(update_stock(stock, "kiwi", -10))
+    print(stock)
+  expected: |
+    {'apple': 8, 'pear': 2}
+    {'apple': 8, 'pear': 2, 'kiwi': 4}
+    {'apple': 8, 'kiwi': 4}
+    {'apple': 8, 'kiwi': 4}
+    {'apple': 8}
+    {'apple': 8}
+  hints:
+    - "Спершу порахуйте нову кількість, взявши стару так, щоб відсутній товар не дав KeyError."
+    - "new_qty = stock.get(item, 0) + qty. Далі if new_qty > 0 записати, інакше del, але тільки якщо item in stock."
+  solution: |
+    def update_stock(stock, item, qty):
+        new_qty = stock.get(item, 0) + qty
+        if new_qty > 0:
+            stock[item] = new_qty
+        elif item in stock:
+            del stock[item]
+        return stock
+  requires: []
+  runtime: browser
+
+- id: t3
+  type: code
+  title: "Що змінилось у тегах"
+  prompt: |
+    Напишіть `compare_tags(old, new)`. Обидва аргументи це списки тегів, можливо з повторами.
+    Поверніть кортеж з трьох відсортованих списків без повторів:
+    `(додані, видалені, ті, що лишились)`.
+
+    ```python
+    compare_tags(["python", "web", "api"], ["python", "django", "web", "web"])
+    # (['django'], ['api'], ['python', 'web'])
+    ```
+  starter: |
+    def compare_tags(old, new):
+        ...
+  harness: |
+    print(compare_tags(["python", "web", "api"], ["python", "django", "web", "web"]))
+    print(compare_tags([], ["b", "a", "b"]))
+    added, removed, kept = compare_tags(["x", "y"], ["y", "x", "x"])
+    print(added, removed, kept)
+  expected: |
+    (['django'], ['api'], ['python', 'web'])
+    (['a', 'b'], [], [])
+    [] [] ['x', 'y']
+  hints:
+    - "Перетворіть обидва списки на множини, далі кожна з трьох частин це одна операція над множинами."
+    - "Додані це new - old, видалені old - new, спільні old & new. Кожну загорніть у sorted(...)."
+  solution: |
+    def compare_tags(old, new):
+        old_set = set(old)
+        new_set = set(new)
+        added = sorted(new_set - old_set)
+        removed = sorted(old_set - new_set)
+        kept = sorted(old_set & new_set)
+        return added, removed, kept
+  requires: []
+  runtime: browser
+
+- id: t4
+  type: code
+  title: "Рядки таблиці в словники"
+  prompt: |
+    Напишіть `rows_to_dicts(headers, rows)`. `headers` це список назв колонок, `rows` список рядків,
+    кожен рядок це список значень у тому ж порядку. Поверніть список словників `колонка -> значення`.
+
+    ```python
+    rows_to_dicts(["id", "name"], [[1, "Ada"], [2, "Linus"]])
+    # [{'id': 1, 'name': 'Ada'}, {'id': 2, 'name': 'Linus'}]
+    ```
+  starter: |
+    def rows_to_dicts(headers, rows):
+        ...
+  harness: |
+    headers = ["id", "name", "role"]
+    rows = [[1, "Ada", "admin"], [2, "Linus", "user"]]
+    for record in rows_to_dicts(headers, rows):
+        print(record)
+    print(rows_to_dicts(headers, []))
+    print(rows_to_dicts(["a", "b"], [["x"]]))
+  expected: |
+    {'id': 1, 'name': 'Ada', 'role': 'admin'}
+    {'id': 2, 'name': 'Linus', 'role': 'user'}
+    []
+    [{'a': 'x'}]
+  hints:
+    - "Для одного рядка словник збирається з двох паралельних списків однією функцією."
+    - "У циклі по rows: result.append(dict(zip(headers, row)))."
+  solution: |
+    def rows_to_dicts(headers, rows):
+        result = []
+        for row in rows:
+            result.append(dict(zip(headers, row)))
+        return result
+  requires: []
+  runtime: browser
+
+- id: t5
+  type: code
+  title: "Найчастіше слово"
+  prompt: |
+    Напишіть `most_common(text)`. Розбийте текст на слова через `split()`, регістр не враховуйте
+    (`"Spam"` і `"spam"` це одне слово). Поверніть кортеж `(слово, кількість)` для найчастішого слова
+    в нижньому регістрі. Якщо кілька слів трапляються однаково часто, перемагає те, що з'явилось
+    у тексті першим. Для порожнього тексту поверніть `None`.
+
+    ```python
+    most_common("to be or not to be")    # ('to', 2)
+    most_common("Spam spam SPAM eggs")   # ('spam', 3)
+    most_common("")                      # None
+    ```
+  starter: |
+    def most_common(text):
+        ...
+  harness: |
+    print(most_common("to be or not to be"))
+    print(most_common("Spam spam SPAM eggs"))
+    print(most_common("one"))
+    print(most_common(""))
+    print(most_common("b a a b c"))
+    word, count = most_common("x y y z z z")
+    print(word, count)
+  expected: |
+    ('to', 2)
+    ('spam', 3)
+    ('one', 1)
+    None
+    ('b', 2)
+    z 3
+  hints:
+    - "Два кроки: спершу словник частот, потім один прохід по його парам із запам'ятовуванням найкращої. Порядок вставки словника сам розв'яже нічию, якщо оновлювати найкращу лише при строго більшій кількості."
+    - "Частоти: counts[word] = counts.get(word, 0) + 1 для кожного слова з text.lower().split()."
+    - "best = None; for word, count in counts.items(): if best is None or count > best[1]: best = (word, count). Наприкінці return best."
+  solution: |
+    def most_common(text):
+        counts = {}
+        for word in text.lower().split():
+            counts[word] = counts.get(word, 0) + 1
+        best = None
+        for word, count in counts.items():
+            if best is None or count > best[1]:
+                best = (word, count)
+        return best
+  requires: []
+  runtime: browser
+
+- id: q1
+  type: quiz
+  question: |
+    Що станеться під час виконання цього коду?
+    ```python
+    user = {"name": "Ada"}
+    age = user["age"]
+    print(age)
+    ```
+  options: ["Надрукує None", "Надрукує undefined", "KeyError: 'age' у другому рядку", "Надрукує порожній рядок"]
+  answer: 2
+  explain: |
+    Квадратні дужки на відсутньому ключі кидають `KeyError`, програма зупиняється в рядку
+    `age = user["age"]`, і до `print` справа не доходить. `undefined` у Python немає взагалі, а `None`
+    повертає лише `user.get("age")`. Порожній рядок вийде тільки з `user.get("age", "")`, де значення
+    за замовчуванням ви задаєте самі.
+
+- id: q2
+  type: quiz
+  question: |
+    Що надрукує цей код?
+    ```python
+    langs = set(["python", "go", "rust"])
+    langs.add("js")
+    print(list(langs)[-1])
+    ```
+  options: ["js, бо add додає в кінець", "rust, бо це останній у вихідному списку", "python, бо рядки в множині сортуються", "Будь-який з чотирьох: порядок множини не гарантований"]
+  answer: 3
+  explain: |
+    Множина не має порядку: `add` не дописує в кінець, як `append` у списку, і множина не сортує рядки.
+    Порядок залежить від хешів, а хеші рядків рандомізуються для кожного запуску Python, тому той самий
+    код у різних процесах друкує різне слово. Якщо потрібен стабільний результат, сортуйте:
+    `sorted(langs)[-1]` завжди дає `'rust'`. Словник, на відміну від множини, порядок вставки зберігає.

@@ -3,7 +3,7 @@ id: m1-l02
 module: m1-syntax
 title: "Типи: int без переповнення, None замість null і undefined"
 summary: "Учень знає скалярні типи Python і їхню семантику там, де вона розходиться з JS: точний int без меж, float з винятками замість Infinity і NaN, floor-ділення й остачу зі знаком дільника, bool як підклас int, один None замість null і undefined, явні перетворення без коерції й анотації, які інтерпретатор не перевіряє."
-duration_min: 60
+duration_min: 165
 prerequisites: [m1-l01]
 ---
 

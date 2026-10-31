@@ -51,3 +51,7 @@
 - t5 `parse_ages`: m1-l04 (`strip`, `isdigit`), m1-l05 (walrus), цей урок (walrus у comprehension, `is not None`).
 - t6 `all_elements` / `field_names` / `build_index` / `conditional_fields`: m1-l03 (`or`), m1-l07 (рекурсія, список `+`), цей урок (list/dict comprehension з кількома `for`, умовний вираз).
 - q1-q3: лише цей урок.
+
+## Редакторська правка: зауваження рецензента
+
+- `duration_min`: 70 -> 180. Формула з `docs/lesson-spec.md`: (абзаци теорії × 2) + (завдання з кодом × 12) + (тести × 3), округлено до 15. Абзаців теорії 46, завдань з кодом 6, тестів 3: 46×2 + 6×12 + 3×3 = 173.

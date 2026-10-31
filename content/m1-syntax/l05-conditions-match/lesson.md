@@ -3,7 +3,7 @@ id: m1-l05
 module: m1-syntax
 title: "Умови і match: switch без fallthrough і з деструктуризацією"
 summary: "Учень пише умови в стилі Python: if/elif з truthiness-ідіомами, умовний вираз, walrus і guard clauses, а дані за формою розбирає через match зі структурними патернами, не плутаючи захоплення змінної з порівнянням."
-duration_min: 60
+duration_min: 165
 prerequisites: [m1-l04]
 ---
 
@@ -559,7 +559,7 @@ origin | on y axis at 5 | on x axis at 3 | elsewhere
 ('x', 'y')
 ```
 
-Для вбудованих типів `str(name)`, `int(n)`, `list(items)` патерн класу з одним позиційним підпатерном означає "перевір тип і захопи значення цілком". Для JSON це головний інструмент: значення з конфігу може виявитися будь-чим, і `case {"name": str(name)}` одночасно звужує тип і дістає значення. Патерн `as` прив'язує ім'я до частини, яка збіглася з альтернативою: `"input" | "textarea" as kind` дає знати, яка саме з них.
+Для вбудованих типів `str(name)`, `int(n)`, `list(items)` патерн класу з одним позиційним підпатерном означає "перевір тип і захопи значення цілком". Для JSON це головний інструмент: значення з конфігу може виявитися будь-чим, і `case {"name": str(name)}` одночасно звужує тип і дістає значення. Виняток, про який треба пам'ятати, `int(n)`: він ловить і `True`/`False`, розбір і виправлення в розділі про guard нижче. Патерн `as` прив'язує ім'я до частини, яка збіглася з альтернативою: `"input" | "textarea" as kind` дає знати, яка саме з них.
 
 ```python live
 def element_key(element: dict) -> str:
@@ -613,6 +613,8 @@ Guard (офіційний термін) це умова після патерн�
 ```python live
 def check_length(element: dict) -> str:
     match element:
+        case {"type": "input", "name": name, "max_length": bool()}:
+            return f"{name}: max_length must be a number, not bool"
         case {"type": "input", "name": name, "max_length": int(limit)} if limit <= 0:
             return f"{name}: max_length must be positive"
         case {"type": "input", "name": name, "max_length": int(limit)} if limit > 1000:
@@ -626,6 +628,7 @@ print(check_length({"type": "input", "name": "email", "max_length": 0}))
 print(check_length({"type": "input", "name": "bio", "max_length": 5000}))
 print(check_length({"type": "input", "name": "phone", "max_length": 20}))
 print(check_length({"type": "block", "children": []}))
+print(check_length({"type": "input", "name": "agree", "max_length": True}))
 ```
 
 ```text
@@ -633,6 +636,49 @@ email: max_length must be positive
 bio: max_length is too large
 phone: ok
 skip
+agree: max_length must be a number, not bool
+```
+
+> **Пастка.** Патерн `int(limit)` пропускає й `True`/`False`. Патерн класу перевіряє `isinstance`, а `bool` це підклас `int` (m1-l03), тож JSON-ове `true` у полі, де чекають число, збігається з `int(...)`. Без першого `case` у `check_length` поле `agree` з `"max_length": true` отримало б `ok` (`True <= 0` і `True > 1000` хибні), а `false` дало б "must be positive". Виправлення два: `case bool():` перед `int(...)`, як у `check_length`, або guard `if not isinstance(limit, bool)` на самому `int(...)`.
+
+```python
+def as_limit(value) -> str:
+    match value:
+        case int(limit):
+            return f"limit {limit}"
+        case _:
+            return "not a number"
+
+
+def as_limit_fixed(value) -> str:
+    match value:
+        case bool():
+            return "bool, not a number"
+        case int(limit):
+            return f"limit {limit}"
+        case _:
+            return "not a number"
+
+
+def as_limit_guard(value) -> str:
+    match value:
+        case int(limit) if not isinstance(limit, bool):
+            return f"limit {limit}"
+        case _:
+            return "not a number"
+
+
+print(isinstance(True, int), True > 0, False <= 0)
+print(as_limit(True), as_limit(20), sep=" | ")
+print(as_limit_fixed(True), as_limit_fixed(20), sep=" | ")
+print(as_limit_guard(True), as_limit_guard(20), sep=" | ")
+```
+
+```text
+True True True
+limit True | limit 20
+bool, not a number | limit 20
+not a number | limit 20
 ```
 
 Оскільки голе ім'я завжди захоплення, порівняти з константою через `case INPUT:` неможливо. Це найнеочікуваніше місце `match` для всіх, хто прийшов зі `switch`: у JS `case INPUT:` порівнює з константою, у Python він присвоює. Якщо такий `case` стоїть не останнім, рятує `SyntaxError` з попереднього розділу. Якщо останнім, помилки немає, гілка ловить усе, а на рівні модуля ще й мовчки перезаписує константу.
@@ -883,7 +929,7 @@ print(HANDLERS[element["type"]](element))
 - Guard clauses з `return` або `raise` на початку функції замість вкладеності; функція, яка не може виконати роботу, кидає виняток, а не повертає код помилки.
 - `assert` для інваріантів, не для вводу: `python -O` його вимикає.
 - `match` перевіряє `case` зверху вниз до першого збігу; fallthrough і `break` немає, альтернативи через `|`, default `case _:`.
-- Патерни послідовностей вимагають точну довжину й не приймають рядки; патерни словників ігнорують зайві ключі; `str(x)`, `int(x)` перевіряють тип і захоплюють.
+- Патерни послідовностей вимагають точну довжину й не приймають рядки; патерни словників ігнорують зайві ключі; `str(x)`, `int(x)` перевіряють тип і захоплюють; `int(x)` ловить і `True`/`False`, тому перед ним `case bool():` або guard `if not isinstance(x, bool)`.
 - Голе ім'я в `case` це захоплення, а не порівняння; константи через крапку (`Kind.INPUT`, Enum), умови через guard `if`.
 - Словник функцій `.get(key, default)(...)` це диспетчер для відкритого набору типів; `match` для розбору за формою; `if/elif` для незалежних умов.
 

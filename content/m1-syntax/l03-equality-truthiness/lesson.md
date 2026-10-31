@@ -3,7 +3,7 @@ id: m1-l03
 module: m1-syntax
 title: "== проти is, truthiness: порівняння без коерції"
 summary: "Учень порівнює значення через ==, об'єкти через is лише для None і sentinel-об'єктів, знає, що в Python хибне і як це вирішує сам об'єкт, пише дефолти без пастки з or і читає ланцюжкові порівняння."
-duration_min: 60
+duration_min: 150
 prerequisites: [m1-l02]
 ---
 
@@ -75,7 +75,9 @@ class FieldRef:
         self.field_id = field_id
 
     def __eq__(self, other):
-        return isinstance(other, FieldRef) and self.field_id == other.field_id
+        if not isinstance(other, FieldRef):
+            return NotImplemented
+        return self.field_id == other.field_id
 
 
 a = FieldRef("email")
@@ -94,7 +96,7 @@ False
 False
 ```
 
-> **Під капотом.** Коли `int.__eq__` отримує рядок, він не кидає помилку і не повертає `False`, а повертає спеціальну константу `NotImplemented`: "я не знаю, як порівнюватись із цим типом". Тоді Python пробує дзеркальний виклик `"1".__eq__(1)`. Якщо й той повертає `NotImplemented`, `==` падає назад на identity, і для різних об'єктів це `False`. Саме тому `1 == "1"` дає `False`, а не `TypeError`.
+> **Під капотом.** Коли `int.__eq__` отримує рядок, він не кидає помилку і не повертає `False`, а повертає спеціальну константу `NotImplemented`: "я не знаю, як порівнюватись із цим типом". Тоді Python пробує дзеркальний виклик `"1".__eq__(1)`. Якщо й той повертає `NotImplemented`, `==` падає назад на identity, і для різних об'єктів це `False`. Саме тому `1 == "1"` дає `False`, а не `TypeError`. `FieldRef.__eq__` вище чинить так само: для чужого типу він повертає `NotImplemented`, а не `False`, щоб друга сторона могла відповісти сама; `a == "email"` проходить увесь цей ланцюжок і закінчується identity. Чому це важливо для власних класів, детально в m4-l02.
 
 ```python
 print((1).__eq__("1"), "1".__eq__(1))

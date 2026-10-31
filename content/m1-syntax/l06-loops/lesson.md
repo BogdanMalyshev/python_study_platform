@@ -3,7 +3,7 @@ id: m1-l06
 module: m1-syntax
 title: "Цикли: for ітерує значення, а не індекси"
 summary: "Учень пише цикли в стилі Python: for по значеннях з enumerate і zip замість індексів, range як лінива послідовність, for-else замість прапорця, і не наступає на пастки scope, пізнього зв'язування й зміни колекції під час ітерації."
-duration_min: 60
+duration_min: 165
 prerequisites: [m1-l05]
 ---
 

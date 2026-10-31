@@ -3,7 +3,7 @@ id: m1-l11
 module: m1-syntax
 title: "Винятки: try/except/else/finally, EAFP"
 summary: "Учень ловить винятки за конкретним типом з урахуванням ієрархії, тримає try вузьким через else і finally, перекладає технічні винятки в доменні через raise from, пише власну ієрархію винятків, читає traceback з ланцюжками причин і обирає між EAFP та LBYL свідомо."
-duration_min: 75
+duration_min: 195
 prerequisites: [m1-l10]
 ---
 
